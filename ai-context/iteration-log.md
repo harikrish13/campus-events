@@ -1,5 +1,35 @@
 # Iteration Log
 
+## Migration 1 build — 3 Dec 2026 (P014, Claude Code)
+
+**Trigger:** P013 plan approved (1A–4A, D-029–D-032). Tests written first (0/75 ran before the migration: schema missing), then migration + seed; 75/75 pass after `db reset`.
+
+### AI mistakes caught
+1. **Mislabeled mutation test (Claude Code).** To check the SQL tests actually discriminate, Claude ran mutation checks and reported one as *"can_view_event ignores visibility"*.
+   - **What was claimed:** only the visibility clause `(e.visibility = 'open' OR e.university_id = private.current_university())` was removed — a change that can only **widen** access.
+   - **What was actually changed:** the mutated body was `select private.is_active_member() and exists (select 1 from public.events e where e.id = p_event_id and e.moderation = 'visible')` — it also dropped the status filter, the **host branch** and the **moderator branch**, so it narrowed access as well.
+   - **How it was caught:** control assertions failed that a pure widening could never break — #13 (host still sees own hidden event) and #14 (moderator sees hidden event); #9 (UNCC student sees its comments) also failed. Hari asked why the controls failed and to see the exact body.
+   - **Corrected result:** re-ran with only the visibility clause removed. Failing: #2, #3, #4, #5, #7 (all the cross-university negatives — correct detection) and #9; #13 and #14 now **pass**. #9 still fails as a cascade, not a real control failure: under the mutation, #7's comment insert by the other-university user succeeds, so the UNCC student's comment count becomes 2. Proposed (not applied, Hari to decide): make #9 count only the student's own comment so a failed negative can't break a control.
+   - **Lesson:** a mutation must change exactly one thing, and its label must be checked against the code actually run; "unexpected" control failures are the signal.
+
+### Evidence
+- `npx supabase test db`: before the migration 0/75 ran (relations missing); after: **Files=3, Tests=75, PASS**.
+- Mutation checks (each in a rolled-back transaction): extra `UPDATE(moderation)` grant → T-SEC-02 #3, #13 fail; `is_active_member` without confirmation/domain → T-AUTH-03 ×5 + T-AUTH-06 #29 fail; domain trigger dropped → T-AUTH-01 ×4 + T-AUTH-06 ×2 fail; visibility clause removed (corrected run above) → T-ISO-02 negatives fail.
+- Local HTTP: Auth API signup with `gmail.com` / `charlotte.edu.evil.com` → HTTP 500 `{"code":"23514","message":"Email domain is not an approved university domain"}`, no rows left; `charlotte.edu` → 200, no session (confirm email ON), confirmation email in Mailpit. `POST /rest/v1/rpc/can_write` → 404 PGRST202; with `Content-Profile: private` → 406 PGRST106 ("Only … public, graphql_public"). anon `GET /rest/v1/events` → 401 / 42501.
+- Riverside State sign-in (Hari's request): seeded `cp-demo-student@riverside-state.example` cannot sign in (400, no password — D-030) → password set via the Auth admin API from a local shell (secret key in memory only) → sign-in 200 with token → via the API Jordan sees UNCC **open** events and Riverside events (incl. Riverside campus-only), and **not** UNCC's campus-only, hidden or cancelled campus-only events. Reset path: `POST /auth/v1/recover` → "Reset your password" email in Mailpit.
+- Encoding (Hari's check): all SQL files start with `2D 2D 20` — UTF-8 **without** BOM; VS Code's "UTF-8 with BOM" was most likely a stale tab from the CLI-created file before it was overwritten.
+
+### Other findings
+- `ALTER DEFAULT PRIVILEGES` covers only objects created by `postgres` (the migration role); `supabase_admin` keeps defaults that grant anon/authenticated. Noted in the migration header (Hari's request); T-SEC-11 catches misses.
+- GoTrue passes the trigger's `23514` code and message through to the client → the signup form may be able to map it to "Use your university email" without an anon RPC (input for the auth-UI decision on `is_allowed_domain`).
+- `supabase migration new` + `.gitkeep` in `migrations/` → CLI warning on every reset; `.gitkeep` removed.
+
+### Assumptions where the spec is silent (for review)
+- `host_applications.description` ≤ 2000 (read §4.9 "org fields 200" as org_name/org_role only); `reports.reason` ≤ 500; audit text fields capped.
+- `host_follows` accepts any profile as `host_id` (no host-role check); harmless, Following feed only shows events.
+- Deleting an auth user who hosts events is blocked by the composite FK (no cascade on events) — intentional for now.
+- Until their feature migrations land, hosts can write any `flyer_path` and any in-person pin location (no event-area / flyer-ownership trigger yet). Neither is reachable from the UI yet.
+
 ## Migration 1 plan — 3 Dec 2026 (P013, Claude Code → Hari: 1A 2A 3A 4A)
 
 **Trigger:** P013 plan for migration 1 surfaced two errors made by the planning chat (Claude in claude.ai) and several spec gaps. Hari decided D-029–D-032.
