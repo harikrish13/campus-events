@@ -1,5 +1,18 @@
 # Iteration Log
 
+## Migration 1 plan — 3 Dec 2026 (P013, Claude Code → Hari: 1A 2A 3A 4A)
+
+**Trigger:** P013 plan for migration 1 surfaced two errors made by the planning chat (Claude in claude.ai) and several spec gaps. Hari decided D-029–D-032.
+
+### Planning-chat errors caught (real examples for the README)
+1. **Real domain used as "fictional" test data.** The planning chat chose `rsu.edu` for the fictional Riverside State without checking it. A DNS + homepage check in P013 showed `rsu.edu` is **Rogers State University** with live Microsoft 365 mail. Seeding it would have let real students sign up as "Riverside State" on the deployed demo and sent password-reset emails to a real school. Fixed: `riverside-state.example` (RFC 2606 reserved TLD) — D-029; personas.md and handoff.md updated.
+2. **Contradictory instruction in the handoff.** The handoff asked for "one pre-verified account per role" in the seed, which — done the usual way (passwords in `seed.sql`) — breaks NFR-14 ("credentials are never in the repo") and CLAUDE.md rule 6. Fixed: seed accounts carry no password; local passwords via the reset flow / Auth admin API, deployed via `scripts/reset-demo.ts` — D-030.
+
+### Spec changes
+- **architecture.md:** §3 `profiles` (display_name 1–50, unique (id, university_id) for composite FKs), §3 `events` (planned P1 `like_count` trigger-maintained column — Hari's note on gap (d)), §4.2 `is_active_member()` re-checks the email domain, §4.3 owner/university columns via DEFAULT + no INSERT grant with RLS WITH CHECK kept, default privileges revoked for future objects, §8 per-row cost of the domain re-check — D-032.
+- **D-031:** migration split; **pre-deploy gate:** word-filter and quota triggers must exist and pass tests.
+- Open (not decided): signup-form domain pre-check needs an anon-callable `is_allowed_domain(text)`; Hari said he will *likely* approve it when the auth UI is built.
+
 ## Scaffolding — 3 Dec 2026 (P012, Claude Code)
 
 **Trigger:** P012 scaffolding + local env, plan approved by Hari (1A 2A 3A plus two additions).

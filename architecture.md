@@ -73,12 +73,12 @@ audit_log (append-only, university-scoped), quota_limits, quota_usage, burst_usa
 |---|---|---|
 | `universities` | id, name, slug, timezone, event_area (min/max lat/lng), campus_bounds (min/max lat/lng), map_center | Event area = campus + ~5 km (FR-10); campus bounds for Happening Now |
 | `university_domains` | domain **unique**, university_id | Exact-match allow-list |
-| `profiles` | id = auth.users.id, university_id, display_name | **Public fields only.** Email stays in `auth.users`; suspension in `account_status` (SEC-01) |
+| `profiles` | id = auth.users.id, university_id, display_name (1–50 chars, D-032), created_at; unique (id, university_id) | **Public fields only.** Email stays in `auth.users`; suspension in `account_status` (SEC-01). The (id, university_id) key is the target of composite FKs from `events` and `user_roles`, so an event's or role's university always equals the user's (D-032) |
 | `account_status` | user_id PK, suspended_at, reason, suspended_by | Readable by the user and their university's moderators/admins; written only by `suspend_user` / `unsuspend_user` |
 | `user_roles` | PK (user_id, role), role (`host`/`moderator`/`admin`), university_id, granted_by | No direct writes. `admin` rows only from seed/SQL (D-026) |
 | `host_applications` | id, user_id, org_name, org_role, description, proof_url, status, decided_by, decision_reason | Partial unique index: one `pending` per user. Users may INSERT only; no UPDATE |
 | `categories` | id, name | Seeded: Academic, Career, Tech, Arts, Sports, Social, Workshop, Other |
-| `events` | id, host_id, university_id, title, description, category_id, starts_at, ends_at, event_type, lat, lng, room_note, meeting_url, visibility, status (`published`/`cancelled`), moderation (`visible`/`hidden`/`removed`), flyer_path, dedupe_key, created_at | Host may update only editable columns (§4.3). Unique index on `dedupe_key` where `status = 'published'` |
+| `events` | id, host_id, university_id, title, description, category_id, starts_at, ends_at, event_type, lat, lng, room_note, meeting_url, visibility, status (`published`/`cancelled`), moderation (`visible`/`hidden`/`removed`), flyer_path, dedupe_key, created_at | Host may update only editable columns (§4.3). Unique index on `dedupe_key` where `status = 'published'`. **Planned (P1, FR-20):** `like_count` column maintained by a trigger on `event_likes`, readable wherever the event is (so counts inherit `can_view_event`) |
 | `comments` | id, event_id, author_id, **parent_comment_id** (nullable), body, is_host_reply, moderation, created_at | Questions have no parent; replies point to a top-level question on the same event and may be written only by that event's host (D-023) |
 | `event_likes` / `event_saves` | PK (user_id, event_id) | PK prevents duplicates |
 | `host_follows` | PK (follower_id, host_id) | |
@@ -106,7 +106,7 @@ All are `SECURITY DEFINER`, `STABLE`, `SET search_path = ''`, with fully qualifi
 
 | Function | Definition |
 |---|---|
-| `private.is_active_member()` | caller has a profile **and** a confirmed email |
+| `private.is_active_member()` | caller has a profile **and** a confirmed email **and** that email's domain still maps to the profile's university (re-validation, FR-03, D-032) |
 | `private.is_suspended()` | `account_status.suspended_at IS NOT NULL` for the caller |
 | `private.can_write()` | `is_active_member() AND NOT is_suspended()` |
 | `private.has_role(r, uni)` | caller holds role `r` for university `uni`, or holds `admin` |
@@ -141,6 +141,8 @@ Supabase grants broad table privileges to `anon` and `authenticated` by default.
 | everything else | none | none | none |
 
 `anon` gets nothing on any app table. Ownership, university, moderation, `is_host_reply`, timestamps and statuses can change **only** inside privileged functions (which run as the table owner). No session/transaction settings are used for authorization.
+
+**Owner and university columns (D-032):** instead of a forcing trigger, `host_id` / `author_id` / `reporter_id` / `user_id` / `follower_id` default to `auth.uid()` and `events.university_id` defaults to `private.current_university()`; `authenticated` has **no INSERT privilege** on those columns, so a client cannot supply them. The RLS `WITH CHECK` still repeats `owner = auth.uid()` (defence in depth). Migration 1 also revokes Supabase's default privileges for future tables, sequences and functions in `public`, so anything added later starts closed.
 
 ### 4.4 Writes and invariants
 - **Write gate:** every INSERT/UPDATE/DELETE RLS policy includes `private.can_write()` — deletes too (D-024: suspended = strictly read-only).
@@ -273,5 +275,6 @@ Remote migrations (`supabase db push`) and deploys run only with Hari's approval
 ## 8. Known trade-offs
 - Much of the logic lives in SQL, which is harder to unit-test than TypeScript; mitigated by SQL tests on local Supabase.
 - `can_view_event` runs per row; fine at demo scale.
+- `is_active_member()` (called by almost every policy, including inside `can_view_event`) joins `auth.users` → `profiles` → `university_domains` to re-check the email domain on **every evaluated row** (D-032). Cost: a few indexed PK lookups per row; acceptable at ≤ 200 events. If the feed gets slow (NFR-05), wrap calls as `(select private.is_active_member())` so Postgres evaluates them once per statement.
 - Direct storage uploads skip the magic-byte check (ADR-011).
 - Signed URLs remain valid up to 5 minutes after a visibility change; already-downloaded images can't be recalled.

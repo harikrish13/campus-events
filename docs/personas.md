@@ -37,7 +37,7 @@ Personas are fictional and based on typical campus roles. They drive the user st
 - **Stories:** US-22–US-23
 
 ## 5. Jordan — the visitor from another university (cross-campus Student)
-- **Who:** 22, student at a fictional university ("Riverside State", domain `rsu.edu`, test data only)
+- **Who:** 22, student at a fictional university ("Riverside State", domain `riverside-state.example` — a reserved, never-real domain (RFC 2606); test data only — D-029)
 - **Goals:** attend an open hackathon at UNC Charlotte
 - **What they need from us:** see open-to-all events — and **not** see UNC Charlotte's campus-only events
 - **Purpose in the project:** proves university isolation works
