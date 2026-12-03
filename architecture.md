@@ -81,7 +81,7 @@ audit_log (append-only, university-scoped), quota_limits, quota_usage, burst_usa
 | `events` | id, host_id, university_id, title, description, category_id, starts_at, ends_at, event_type, lat, lng, room_note, meeting_url, visibility, status (`published`/`cancelled`), moderation (`visible`/`hidden`/`removed`), flyer_path, dedupe_key, created_at | Host may update only editable columns (§4.3). Unique index on `dedupe_key` where `status = 'published'`. **Planned (P1, FR-20):** `like_count` column maintained by a trigger on `event_likes`, readable wherever the event is (so counts inherit `can_view_event`) |
 | `comments` | id, event_id, author_id, **parent_comment_id** (nullable), body, is_host_reply, moderation, created_at | Questions have no parent; replies point to a top-level question on the same event and may be written only by that event's host (D-023) |
 | `event_likes` / `event_saves` | PK (user_id, event_id) | PK prevents duplicates |
-| `host_follows` | PK (follower_id, host_id) | |
+| `host_follows` | PK (follower_id, host_id) | **Planned (P1, FR-21, D-034):** `host_id` must hold the `host` role — enforced in the follows migration (a role check readable by the policy, e.g. a `private` helper), with SQL tests. Migration 1 accepts any profile |
 | `reports` | id, reporter_id, **event_id** (nullable FK), **comment_id** (nullable FK), reason, status (`pending`/`dismissed`/`actioned`), created_at | CHECK exactly one target; unique (reporter_id, event_id) and (reporter_id, comment_id) (ARCH-06) |
 | `audit_log` | id, actor_id, **university_id**, action, target_table, target_id, reason, created_at | Inserted only inside privileged functions; no UPDATE/DELETE for anyone (SEC-04) |
 | `quota_limits` | action PK (`event`, `comment`, `extract`), per_user_daily, global_daily, burst_seconds | Trusted config; only migrations change it (SEC-07) |
@@ -202,7 +202,7 @@ Host uploads image → /api/flyer/extract (Route Handler, Node runtime)
 ### 4.9 Where each rule is enforced (ARCH-08)
 | Rule | Zod (UX) | Database enforcement |
 |---|---|---|
-| Text lengths (title 120, description 2000, comment 500, room note 200, org fields 200) | ✓ | `CHECK (char_length(...) <= n)` |
+| Text lengths (title 120, description 2000, comment 500, room note 200, org name/role 200, host-application description 2000, report reason 500, display name 50 — D-032, D-034) | ✓ | `CHECK (char_length(...) <= n)` |
 | `https://` links (meeting URL, proof URL) | ✓ | `CHECK (col ~ '^https://')` |
 | Enum values (event_type, visibility, status, moderation, report status) | ✓ | Postgres enum types |
 | End after start | ✓ | `CHECK (ends_at > starts_at)` |

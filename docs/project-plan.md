@@ -110,6 +110,18 @@ Details and reasoning live in `architecture.md` and `docs/adr/`.
 
 P2 is attempted only in leftover time before Dec 3 and only if all P0/P1 tests pass.
 
+### Pre-deploy gate (D-031, extended by D-033)
+No deploy — neither Vercel nor `supabase db push` — until **all** of these database controls exist and their tests pass locally:
+
+| Control | Requirement | Test |
+|---|---|---|
+| Word-filter trigger | FR-24 | T-MOD-01 |
+| Daily quotas + date-independent burst limit | FR-25 | T-MOD-03, T-MOD-04, T-CON-02 |
+| Flyer-ownership check (own folder, object exists) | FR-13 | T-SEC-03 |
+| Event-area pin check | FR-10 | T-EVT-08 |
+
+This is in addition to the NFR-15 email gate and the security.md §10 pre-deploy checklist. Every remote step still needs Hari's explicit approval (CLAUDE.md rule 13).
+
 ### Contingencies
 | If… | Then… |
 |---|---|

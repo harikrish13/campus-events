@@ -79,6 +79,12 @@ Status and evidence columns are filled in only after a test has actually been ru
 | FR-13 | US-07 | T-STOR-02 | SQL | Host deleting a flyer attached to an event → rejected | Not run | |
 | FR-39 | US-15 | T-AI-05 | SQL/Unit | Global daily extraction budget exhausted → 201st call rejected; manual entry still works | Not run | |
 
+### Added in P015 (D-033: pre-deploy gate)
+
+| Req | Story / AC | Test ID | Type | What it proves | Status | Evidence / commit |
+|---|---|---|---|---|---|---|
+| FR-10 | US-06 AC3 | T-EVT-08 | SQL | In-person/hybrid event with a pin outside the university's event area → rejected **by the database** (direct insert and update) | Not run | |
+
 *(ChatGPT's proposed "T-AI-01 global budget" was renumbered T-AI-05 to avoid clashing with the existing T-AI-01 flyer evaluation.)*
 
 P2 requirements (FR-18, FR-23, FR-31) get tests only if they are built.

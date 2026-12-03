@@ -126,3 +126,4 @@ Extraction fields (the evaluation schema): **title, date, start time, end time, 
 - Uploads made directly to the Storage API skip the server's file-signature check; bucket type/size limits still apply and flyers are shown only as images (D-025).
 - The AI provider's own data retention is outside the app's control.
 - Abandoned flyer uploads (form never submitted) are not cleaned up automatically in this release.
+- An account that hosts events cannot be deleted: events keep a reference to their host (composite foreign key, no cascade), so removing such a user needs a manual database procedure (D-034).

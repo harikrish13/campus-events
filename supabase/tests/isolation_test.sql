@@ -98,7 +98,11 @@ select pg_temp.act_as('b0000000-0000-4000-8000-000000000002');
 set local role authenticated;
 select is((select count(*) from public.events where id = 'e1000000-0000-4000-8000-000000000002'), 1::bigint,
   'T-ISO-02 (control): UNCC student sees the campus-only event');
-select is((select count(*) from public.comments where event_id = 'e1000000-0000-4000-8000-000000000002'), 1::bigint,
+-- Counts only S1's own fixture comment, so a failed negative above (e.g. #7 letting
+-- another user's comment in) cannot also make this control fail (P015).
+select is((select count(*) from public.comments
+           where event_id = 'e1000000-0000-4000-8000-000000000002'
+             and author_id = 'b0000000-0000-4000-8000-000000000002'), 1::bigint,
   'T-ISO-02 (control): UNCC student sees its comments');
 select is((select count(*) from public.event_likes where event_id = 'e1000000-0000-4000-8000-000000000002'), 1::bigint,
   'T-ISO-02 (control): UNCC student sees only their own like row');

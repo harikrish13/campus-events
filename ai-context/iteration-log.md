@@ -1,5 +1,12 @@
 # Iteration Log
 
+## Follow-ups to migration 1 — 3 Dec 2026 (P015, Claude Code → Hari's decisions)
+
+- **Test precision:** T-ISO-02 control #9 now counts only the UNCC student's own comment. Re-ran the single-change mutation (visibility clause removed): failing = #2, #3, #4, #5, #7 only; 12/17 pass, #9 included. Normal suite still 75/75.
+- **D-033:** pre-deploy gate extended — word filter, quotas/burst, **flyer ownership (T-SEC-03)** and **event-area check (new SQL test T-EVT-08)**. Added to project-plan §7 and the traceability matrix (planned, not run).
+- **D-034:** caps accepted (host-application description 2000, report reason 500 → architecture §4.9); deleting a user who hosts events stays blocked → requirements §4 known limitations; follows restricted to host-role profiles per FR-21 → architecture §3 note, built with the P1 follows migration.
+- Pending on Hari: verify UNC Charlotte map coordinates; ChatGPT review of migration 1.
+
 ## Migration 1 build — 3 Dec 2026 (P014, Claude Code)
 
 **Trigger:** P013 plan approved (1A–4A, D-029–D-032). Tests written first (0/75 ran before the migration: schema missing), then migration + seed; 75/75 pass after `db reset`.
@@ -9,7 +16,7 @@
    - **What was claimed:** only the visibility clause `(e.visibility = 'open' OR e.university_id = private.current_university())` was removed — a change that can only **widen** access.
    - **What was actually changed:** the mutated body was `select private.is_active_member() and exists (select 1 from public.events e where e.id = p_event_id and e.moderation = 'visible')` — it also dropped the status filter, the **host branch** and the **moderator branch**, so it narrowed access as well.
    - **How it was caught:** control assertions failed that a pure widening could never break — #13 (host still sees own hidden event) and #14 (moderator sees hidden event); #9 (UNCC student sees its comments) also failed. Hari asked why the controls failed and to see the exact body.
-   - **Corrected result:** re-ran with only the visibility clause removed. Failing: #2, #3, #4, #5, #7 (all the cross-university negatives — correct detection) and #9; #13 and #14 now **pass**. #9 still fails as a cascade, not a real control failure: under the mutation, #7's comment insert by the other-university user succeeds, so the UNCC student's comment count becomes 2. Proposed (not applied, Hari to decide): make #9 count only the student's own comment so a failed negative can't break a control.
+   - **Corrected result:** re-ran with only the visibility clause removed. Failing: #2, #3, #4, #5, #7 (all the cross-university negatives — correct detection) and #9; #13 and #14 now **pass**. #9 still fails as a cascade, not a real control failure: under the mutation, #7's comment insert by the other-university user succeeds, so the UNCC student's comment count becomes 2. Proposed: make #9 count only the student's own comment so a failed negative can't break a control — **applied in P015** (Hari approved); the precise mutation now fails exactly #2, #3, #4, #5, #7 and #9 passes.
    - **Lesson:** a mutation must change exactly one thing, and its label must be checked against the code actually run; "unexpected" control failures are the signal.
 
 ### Evidence
