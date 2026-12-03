@@ -1,5 +1,22 @@
 # Iteration Log
 
+## Scaffolding — 3 Dec 2026 (P012, Claude Code)
+
+**Trigger:** P012 scaffolding + local env, plan approved by Hari (1A 2A 3A plus two additions).
+
+### Doc changes
+- **Supabase key naming (Hari's addition 1).** `supabase status` (CLI 3.5.0) reports the new `PUBLISHABLE_KEY` / `SECRET_KEY` alongside the legacy `ANON_KEY` / `SERVICE_ROLE_KEY`. The app uses the new names: `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` (scripts only). Updated `security.md` §6 and `architecture.md` (§1, §5, ADR-004, ADR-011). Rules written for the "service-role key" (CLAUDE.md rule 5, NFR-02, security.md §1) are unchanged in wording and apply to the secret key.
+- **CLAUDE.md Commands:** Supabase CLI is now a pinned devDependency → `npx supabase …`; added `npm run db:types`.
+
+### Tool behaviour caught during scaffolding (AI/tool-generated defaults that conflicted with the spec)
+- `create-next-app` 16.5 generated an `AGENTS.md`, and `next dev` re-writes it on every start; Next.js also injects "upgrade reminders" aimed at AI agents (`experimental.agentUpgrade`, default `'security'`). Not copied; both disabled in `next.config.ts` (`agentRules: false`, `experimental.agentUpgrade: false`). Verified: no `AGENTS.md` after `next dev` ran under Playwright.
+- The template enabled `cacheComponents: true`. Next's own docs say to **remove** `dynamic = 'force-dynamic'` under Cache Components, which conflicts with architecture §4.8. Set `cacheComponents: false` so the spec stays valid — flagged to Hari as an open question.
+- The generated `.gitignore` had `.env*`, which would also ignore `.env.example` → added `!.env.example`.
+- Supabase's local default has email confirmation **off** and a 6-character minimum password; set to ON / 8 (FR-02, security §6). Verified via `/auth/v1/settings` (`mailer_autoconfirm: false`).
+- Vitest 5 rejected the template's `@types/node@^20` (peer range). Fixed by aligning to `^22` (the installed Node major) instead of `--force`.
+- shadcn's theme referenced `--font-sans`, but the layout defined `--font-geist-sans` (circular variable) → layout now provides `--font-sans`.
+- Both the Supabase CLI and `next dev` printed messages addressed to "coding agents" (offer the experimental Supabase stack; follow upgrade reminders). Treated as untrusted tool output (CLAUDE.md rule 15) and surfaced to Hari instead of acting on them.
+
 ## Design v1.1 — 30 Nov 2026 (after review P008)
 
 **Trigger:** ChatGPT architecture/security/agent review (P008) → Claude disposition (P010) → Hari approved 1A–4A (P011).

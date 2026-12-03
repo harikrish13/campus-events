@@ -32,7 +32,7 @@ The key design principle: **the database is the security boundary.** Every autho
 
 **Trust boundaries** (detail in `security.md` §2): browser → Next.js (Zod) · any client → Supabase (RLS, grants, constraints) · Next.js → AI provider (output is untrusted data) · callers → privileged RPCs (each checks role, university and suspension itself).
 
-**The service-role key is never used by the running app** — only by local seed/reset scripts.
+**The Supabase secret key (successor to the legacy service-role key) is never used by the running app** — only by local seed/reset scripts. The app uses the URL + publishable key (successor to the anon key) with the user's session.
 
 ## 2. Technology stack
 
@@ -239,7 +239,7 @@ src/
   types/database.ts             # generated
 supabase/
   migrations/  tests/  seed.sql
-scripts/reset-demo.ts           # local only; service-role key
+scripts/reset-demo.ts           # local only; secret key (formerly service-role)
 tests/unit/ tests/e2e/
 ```
 
@@ -261,14 +261,14 @@ Remote migrations (`supabase db push`) and deploys run only with Hari's approval
 | 001 | Modular monolith: Next.js + Supabase | React + FastAPI; microservices | Fewer moving parts for 3 build days |
 | 002 | Authorization in Postgres (RLS + grants + triggers) | Checks in Next.js only | Direct API calls can't bypass the database |
 | 003 | Domain check as `auth.users` trigger (insert **and** email update) | "Before User Created" hook | Hook covers creation only; trigger covers both and is SQL-testable locally |
-| 004 | No service-role key at runtime | Service role for convenience | Limits blast radius; keeps RLS meaningful |
+| 004 | No secret (service-role) key at runtime | Secret key for convenience | Limits blast radius; keeps RLS meaningful |
 | 005 | Server-side vision LLM, JSON-schema output; provider confirmed Dec 1 | Client-side calls; OCR + regex | Key stays secret; structured output |
 | 006 | Private flyer bucket, 5-min signed URLs | Public bucket; 1-h URLs | Campus-only flyers stay private; short leak window |
 | 007 | Leaflet + OSM; external directions | Google Maps JS; in-app navigation | Free, no key |
 | 008 | Atomic quota/burst upserts; unique index for duplicates; row lock for reports | Count-then-insert | Correct under concurrency |
 | 009 | Column privileges for protected fields | Trigger + transaction-local setting | Settings aren't an authorization boundary (P008 ARCH-02) |
 | 010 | Admin role only via seed/SQL | Admin-management UI | No app path to escalate to or remove admin |
-| 011 | Upload check in Server Action + bucket limits + `<img>`-only display | Trusted upload pipeline | A trusted pipeline needs the service-role key at runtime (conflicts with ADR-004) |
+| 011 | Upload check in Server Action + bucket limits + `<img>`-only display | Trusted upload pipeline | A trusted pipeline needs the secret (service-role) key at runtime (conflicts with ADR-004) |
 
 ## 8. Known trade-offs
 - Much of the logic lives in SQL, which is harder to unit-test than TypeScript; mitigated by SQL tests on local Supabase.

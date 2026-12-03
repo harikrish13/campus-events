@@ -17,15 +17,17 @@ If these disagree with each other or with a task, **stop and ask**. Do not resol
 Next.js (App Router, TypeScript strict) · Tailwind + shadcn/ui · Supabase (Auth, Postgres, RLS, Storage) via `@supabase/ssr` · Zod · Leaflet · Vitest · Playwright · Supabase CLI (local, Docker) + Mailpit.
 
 ## Commands
+The Supabase CLI is a pinned devDependency — run it with `npx supabase …` (inside npm scripts plain `supabase` resolves to it).
 ```bash
 npm run dev                 # Next.js dev server
-supabase start              # local Supabase + Mailpit
-supabase db reset           # LOCAL ONLY: re-apply migrations + seed.sql
-supabase test db            # SQL tests in supabase/tests
-supabase gen types typescript --local > src/types/database.ts
+npx supabase start          # local Supabase + Mailpit (http://127.0.0.1:54324)
+npx supabase status         # local URLs and keys (fill .env.local from this)
+npx supabase db reset       # LOCAL ONLY: re-apply migrations + seed.sql
+npx supabase test db        # SQL tests in supabase/tests
+npm run db:types            # supabase gen types typescript --local > src/types/database.ts
 npm run lint && npm run typecheck
 npm test                    # Vitest
-npm run test:e2e            # Playwright
+npm run test:e2e            # Playwright (starts the dev server itself)
 ```
 
 ## Non-negotiable rules

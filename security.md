@@ -99,8 +99,8 @@ Rows = RLS policy; columns = what `authenticated` is granted (architecture §4.3
 
 | Secret | Where it lives | Never |
 |---|---|---|
-| Supabase URL + anon key | Client + server env (`NEXT_PUBLIC_…`) | — (public by design; safe because of RLS + grants) |
-| Supabase service-role key | Local `.env.local`, for seed/reset scripts only | In Vercel, client code, Git |
+| Supabase URL + **publishable key** (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; successor to the legacy anon key) | Client + server env (`NEXT_PUBLIC_…`) | — (public by design; safe because of RLS + grants) |
+| Supabase **secret key** (`SUPABASE_SECRET_KEY`; successor to the legacy service-role key — bypasses RLS, so every rule written for the service-role key applies to it) | Local `.env.local`, for seed/reset scripts only | In Vercel, client code (`src/`), Git |
 | AI provider key | Server-only env var | `NEXT_PUBLIC_` prefix, client code, logs |
 | SMTP credentials | Supabase dashboard | Git |
 | Demo passwords | Shared privately with the instructor | README, repo, screenshots |
