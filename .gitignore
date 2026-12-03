@@ -38,6 +38,10 @@ yarn-error.log*
 .env*
 !.env.example
 
+# Claude Code: personal/local settings stay out of Git (shared .claude/settings.json, agents/, commands/ may be committed)
+.claude/settings.local.json
+.claude/*.local.*
+
 # supabase local state
 supabase/.branches
 supabase/.temp

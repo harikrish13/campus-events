@@ -79,7 +79,7 @@ Status and evidence columns are filled in only after a test has actually been ru
 | FR-13 | US-07 | T-STOR-02 | SQL | Host deleting a flyer attached to an event → rejected | Not run | |
 | FR-39 | US-15 | T-AI-05 | SQL/Unit | Global daily extraction budget exhausted → 201st call rejected; manual entry still works | Not run | |
 
-### Added in P015 (D-033: pre-deploy gate)
+### Added in P014 approval round (D-033: pre-deploy gate)
 
 | Req | Story / AC | Test ID | Type | What it proves | Status | Evidence / commit |
 |---|---|---|---|---|---|---|
