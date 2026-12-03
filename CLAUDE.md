@@ -58,7 +58,7 @@ npm run test:e2e            # Playwright (starts the dev server itself)
    ```
    feat(events): host can create event (FR-09, US-06) [P0xx]
    ```
-   where `P0xx` is the evidence ID Hari gives you for the prompt. Commit locally; Hari pushes.
+   where `P0xx` is the evidence ID Hari gives you for the prompt. Commit, then push after checks pass; never force-push (D-028).
 7. **Log the task.** Append an entry to `ai-context/prompt-log.md`: evidence ID, model actually used, prompt objective, files changed, tests run and results, known limitations, commit hash. Leave the screenshot field as `[Hari to add]` — never claim a screenshot exists.
 
 ## Definition of done
