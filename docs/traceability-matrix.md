@@ -2,16 +2,16 @@
 
 Links each requirement → story → test. **Test types:** SQL = database/RLS test against local Supabase · Unit = Vitest · E2E = Playwright · Manual = scripted manual check · Eval = flyer evaluation run.
 
-Status and evidence columns are filled in only after a test has actually been run. Nothing below has been run yet.
+Status and evidence columns are filled in only after a test has actually been run. As of 3 Dec (P014): 10 SQL tests passed (T-AUTH-01/03/05/06, T-ISO-01/02, T-SEC-01/02/09/11); everything else is not run.
 
 | Req | Story / AC | Test ID | Type | What it proves | Status | Evidence / commit |
 |---|---|---|---|---|---|---|
-| FR-01 | US-01 | T-AUTH-01 | SQL | Signup with `gmail.com`, `alumni.charlotte.edu`, `charlotte.edu.evil.com` rejected **at auth layer** (direct API) | Not run | |
+| FR-01 | US-01 | T-AUTH-01 | SQL | Signup with `gmail.com`, `alumni.charlotte.edu`, `charlotte.edu.evil.com` rejected **at auth layer** (direct API) | Passed (3 Dec) | P014 · `supabase test db` 75/75 · mutation-checked · bb5ea49 · Auth API HTTP 500 23514 for gmail/look-alike |
 | FR-01 | US-01 | T-AUTH-02 | Unit | Domain check function: exact match, case-insensitive, trims whitespace | Not run | |
-| FR-02 | US-01 | T-AUTH-03 | SQL | Unverified user's queries return no rows | Not run | |
+| FR-02 | US-01 | T-AUTH-03 | SQL | Unverified user's queries return no rows | Passed (3 Dec) | P014 · `supabase test db` 75/75 · mutation-checked · bb5ea49 |
 | FR-02 | US-01 | T-AUTH-04 | E2E | Signup → Mailpit email → verify → feed | Not run | |
-| FR-03 | US-01 | T-AUTH-05 | SQL | University set from domain; user can't update `university_id` | Not run | |
-| FR-03 | US-01 | T-AUTH-06 | SQL | Email changed to non-matching domain → data access denied | Not run | |
+| FR-03 | US-01 | T-AUTH-05 | SQL | University set from domain; user can't update `university_id` | Passed (3 Dec) | P014 · `supabase test db` 75/75 · mutation-checked · bb5ea49 |
+| FR-03 | US-01 | T-AUTH-06 | SQL | Email changed to non-matching domain → data access denied | Passed (3 Dec) | P014 · `supabase test db` 75/75 · mutation-checked · bb5ea49 · incl. domain re-check (D-032 i) |
 | FR-04 | US-01 | T-AUTH-07 | Manual | Logout and password reset work | Not run | |
 | FR-05 | US-05, US-21 | T-RBAC-01 | SQL | Suspended user: each write (event, comment, like, save, follow, report, application, upload) rejected; reads still work | Not run | |
 | FR-06 | US-14 | T-RBAC-02 | SQL | Second pending application rejected; re-apply after rejection allowed; non-https proof rejected | Not run | |
@@ -41,8 +41,8 @@ Status and evidence columns are filled in only after a test has actually been ru
 | FR-33 | US-15 | T-AI-02 | Unit | Schema rejects malformed / wrong-type / over-length model output | Not run | |
 | FR-39 | US-15 | T-AI-03 | Unit | Timeout and provider error → fallback; form data preserved | Not run | |
 | FR-39 | US-15 | T-AI-04 | SQL/Unit | Student and suspended host denied; 21st extraction rejected | Not run | |
-| FR-36 | US-24 | T-ISO-01 | SQL | Riverside State user sees UNCC open event | Not run | |
-| FR-36 | US-24 | T-ISO-02 | SQL | Riverside State user can't read UNCC campus-only event, its comments, like count, meeting URL | Not run | |
+| FR-36 | US-24 | T-ISO-01 | SQL | Riverside State user sees UNCC open event | Passed (3 Dec) | P014 · `supabase test db` 75/75 · mutation-checked · bb5ea49 |
+| FR-36 | US-24 | T-ISO-02 | SQL | Riverside State user can't read UNCC campus-only event, its comments, like count, meeting URL | Passed (3 Dec) — like **rows** only; like-count mechanism is P1 (planned trigger-maintained column) | P014 · `supabase test db` 75/75 · mutation-checked · bb5ea49 |
 | FR-36, FR-16/17 | US-24, US-10, US-11 | T-ISO-03 | SQL | Same for saves, Following feed and search | Not run | |
 | FR-36 | US-09 | T-ISO-04 | SQL | Open → campus-only change removes access everywhere | Not run | |
 | FR-36 | — | T-ISO-06 | Manual | Authenticated routes are dynamically rendered (no shared cache) — check build output | Not run | |
@@ -58,17 +58,17 @@ Status and evidence columns are filled in only after a test has actually been ru
 
 | Req | Story / AC | Test ID | Type | What it proves | Status | Evidence / commit |
 |---|---|---|---|---|---|---|
-| FR-02, FR-37 | US-01 | T-SEC-01 | SQL | Unverified host can't read even their own events (every `can_view_event` branch needs a verified member) | Not run | |
-| FR-38, NFR-17 | US-07 | T-SEC-02 | SQL | Host direct UPDATE of `moderation`, `host_id`, `university_id` → permission denied | Not run | |
+| FR-02, FR-37 | US-01 | T-SEC-01 | SQL | Unverified host can't read even their own events (every `can_view_event` branch needs a verified member) | Passed (3 Dec) | P014 · `supabase test db` 75/75 · mutation-checked · bb5ea49 |
+| FR-38, NFR-17 | US-07 | T-SEC-02 | SQL | Host direct UPDATE of `moderation`, `host_id`, `university_id` → permission denied | Passed (3 Dec) | P014 · `supabase test db` 75/75 · mutation-checked · bb5ea49 · incl. exact UPDATE/INSERT column sets |
 | FR-13 | US-06 | T-SEC-03 | SQL | Host sets `flyer_path` to another host's file or a missing file → rejected | Not run | |
 | FR-19, NFR-17 | US-05 | T-SEC-04 | SQL | Student UPDATE of comment `author_id`, `event_id`, `moderation`, `created_at` → denied | Not run | |
 | FR-19 | US-08 | T-SEC-05 | SQL | Client-supplied `is_host_reply` is ignored/recomputed | Not run | |
 | FR-05 | US-21 | T-SEC-06 | SQL | Suspended user: unlike, unsave, unfollow, delete own comment, delete flyer → denied | Not run | |
 | FR-30 | US-22 | T-SEC-07 | SQL | Moderator suspends an admin or a moderator → denied | Not run | |
 | FR-30 | US-22 | T-SEC-08 | SQL | No callable function can grant or revoke `admin` | Not run | |
-| NFR-01 | — | T-SEC-09 | SQL/E2E | `private.*` helpers not callable via the API (RPC returns not found); trigger functions not executable by `authenticated` | Not run | |
+| NFR-01 | — | T-SEC-09 | SQL/E2E | `private.*` helpers not callable via the API (RPC returns not found); trigger functions not executable by `authenticated` | Passed (3 Dec) — SQL part + local HTTP (rpc → 404 PGRST202; private schema → 406 PGRST106) | P014 · `supabase test db` 75/75 · mutation-checked · bb5ea49 |
 | FR-25, FR-39 | US-15 | T-SEC-10 | SQL | Quota functions accept no limit argument; limits come only from `quota_limits` | Not run | |
-| NFR-17 | — | T-SEC-11 | SQL | `account_status` of another user not readable by a student; `profiles` has no private columns | Not run | |
+| NFR-17 | — | T-SEC-11 | SQL | `account_status` of another user not readable by a student; `profiles` has no private columns | Passed (3 Dec) | P014 · `supabase test db` 75/75 · mutation-checked · bb5ea49 |
 | NFR-16 | US-01 | T-AUTH-08 | Manual | Login/reset messages identical for existing and unknown emails; redirect to a foreign origin refused | Not run | |
 | FR-27 | US-13 | T-CON-01 | SQL (2 sessions) | Reports #4 and #5 submitted concurrently → content hidden | Not run | |
 | FR-25 | US-05 | T-CON-02 | SQL | Comment at 23:59:58 then 00:00:01 → second rejected by burst limit | Not run | |
