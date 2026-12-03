@@ -1,0 +1,43 @@
+# Decision Log
+
+Records every decision where an AI proposed something and Hari decided. **Proposed by** is who suggested it; **Decision** is Hari's call. The *Hari's words* column quotes Hari or paraphrases him from the conversation it cites; when he gave no reason, it says so. Major architectural decisions also get an ADR in `docs/adr/`.
+
+**Status values:** Proposed (awaiting Hari) · Approved · Rejected · Superseded
+
+## Revision note (v1.1, 30 Nov)
+In v1.0, Claude marked D-007 – D-014 as Accepted/Rejected **before** Hari had approved them. The independent review (P005) flagged this. Those rows were Proposed at the time; Hari approved all of them on 30 Nov at 12:52 (P007) with the comment *"rest all looks good to me"*. The original rows are kept below with corrected status history; nothing was deleted.
+
+---
+
+## Decisions
+
+| ID | Date | Proposed by | Proposal | Alternatives considered | Decision (Hari) | Status | Hari's words | Consequences | Evidence |
+|---|---|---|---|---|---|---|---|---|---|
+| D-001 | Nov 29 | Claude | Anyone with a university login can post | Approved hosts only | **Changed** → only approved hosts post | Approved | Random students shouldn't post anything; approval adds a layer against spam | Adds host application + approval workflow | P001 |
+| D-002 | Nov 29 | Claude | LinkedIn-style feed, no connections | Follow hosts | **Changed** → social-media style, follow hosts | Approved | Following lets students keep up with hosts' events | Adds follows table + Following tab | P001 |
+| D-003 | Nov 29 | Claude | Instant host rights vs. moderator approval | Instant rights | **Moderator approval with proof** | Approved | Extra security, better spam control | Moderator role needed in P0 | P001 |
+| D-004 | Nov 29 | Hari → Claude refinement | Hari: users pick a university; only open events cross campuses. Claude: derive university from email domain instead of letting users pick | User-selected university | **Domain-derived university** + campus-only / open-to-all | Approved | Other universities' students shouldn't access local events; open events like hackathons can be shared | Visibility rule FR-36 drives the RLS design | P001 |
+| D-005 | Nov 29 | Claude (suggested); Hari (placement) | Happening Now map | Map as main view | **Secondary tab**, bounded to campus | Approved | Full-map zooming confuses people | P2 feature | P001 |
+| D-006 | Nov 29 | Claude | Calendar import as stretch | Build it | **Cut** | Approved | Posting is enough for a course project | Simpler scope | P001 |
+| D-007 | Nov 29 | Claude | Next.js + Supabase | React + FastAPI | **Next.js + Supabase** | Proposed (Nov 29) → Approved (Nov 30) | Nov 29: "whichever you feel like it should be good." Nov 30: "rest all looks good to me" | Auth, DB, RLS and storage from one service | P001, P007 |
+| D-008a | Nov 29 | ChatGPT | Email verification, event types, second test university, DB-enforced filters, temporary auto-hide | — | Adopt all | Proposed → Approved (Nov 30) | "rest all looks good to me" | Adds FR-02, FR-10 types, T-ISO tests, FR-24/27 | P002, P003, P007 |
+| D-008b | Nov 29 | ChatGPT: minimize sensitive proof (org links / affiliation evidence). Claude: proof as a **link only**, no uploads | Upload documents to private bucket | **Link-only proof** | Proposed → Approved (Nov 30) | "rest all looks good to me" | No proof-document storage bucket | P002, P003, P007 |
+| D-009 | Nov 29 | ChatGPT: ChatGPT primary for most phases. Claude counter: Claude authors, ChatGPT/Gemini review | ChatGPT-led | **Claude authors; ChatGPT and Gemini review** | Proposed → Approved (Nov 30) | "rest all looks good to me" | Orchestration table in project plan §8 | P002, P003, P007 |
+| D-010 | Nov 29 | ChatGPT: freeze Dec 5. Claude counter: freeze Dec 3 | Freeze Dec 5 | **Freeze Dec 3** | Approved | Wants to finish by Dec 3 for a trial run and edits (Nov 29) | Dec 4–5 for review and trial run | P002, P003 |
+| D-011 | Nov 29 | ChatGPT: isolated local demo. Claude counter: demo accounts on deployed app | Local demo | Deployed demo accounts | **Superseded by D-015** | — | — | — | P002, P003 |
+| D-012 | Nov 29 | ChatGPT: pgTAP + Vitest + Playwright + CI. Claude counter: reduced set | Full stack | **SQL RLS tests, Vitest (filter/validation), 3–4 Playwright flows, basic CI** | Proposed → Approved (Nov 30) | "rest all looks good to me" | Faster test setup; RLS still covered | P002, P003, P007 |
+| D-013 | Nov 30 | Claude (web-verified) | Default Supabase mailer is unusable (2 emails/hour, team addresses only) | Use default mailer | **Mailpit locally; custom SMTP for deploy** | Proposed → Approved (Nov 30) | "rest all looks good to me" | SMTP setup on Dec 1; NFR-15 gate | P004, P007 |
+| D-014 | Nov 30 | Claude (web-verified) | Exact domain allow-list; `alumni.charlotte.edu` rejected | `endsWith(".edu")` / suffix match | **Exact match: `charlotte.edu`, `uncc.edu`** | Proposed → Approved (Nov 30) | "rest all looks good to me" | FR-01; domain table per university | P004, P007 |
+| D-015 | Nov 30 | ChatGPT: separate isolated hosted demo, private credentials. Claude counter: single deployed app *is* the demo (synthetic data only), credentials private, reset script | Public credentials (rejected by both) · local demo · separate hosted demo | **1A — single deployed app as demo, synthetic data, private credentials, reset script** | Approved | Chose option 1A | NFR-14; no credentials in repo | P005, P006, P007 |
+| D-016 | Nov 30 | ChatGPT (flagged contradiction) | Event pins: campus + surrounding area, or campus only | Campus only | **2A — campus + ~5 km event area; Happening Now map bounded to campus** | Approved | Chose option 2A | FR-10, FR-18; per-university event area | P005, P006, P007 |
+| D-017 | Nov 30 | ChatGPT | Suspended users: read-only or no access | No access | **3A — read-only** | Approved | Chose option 3A | FR-05; single write-permission check | P005, P006, P007 |
+| D-018 | Nov 30 | ChatGPT | P2 stretch features | Drop P2 | **4A — only after P0 and P1 pass testing** | Approved | Chose option 4A | P2 attempted only in leftover time | P005, P006, P007 |
+| D-019 | Nov 30 | ChatGPT | Flyer evaluation dataset | Smaller set | **5A — 10 synthetic flyers, 6 scored fields** | Approved | Chose option 5A | O5 metrics; test dataset to build Dec 2 | P005, P006, P007 |
+| D-020 | Nov 30 | ChatGPT | Today = specs + DB + auth + RLS only | Original Nov 30 plan (full P0 build today) | **6A — ChatGPT's revised schedule, freeze stays Dec 3** | Approved | Chose option 6A | Schedule in project plan §7 | P005, P006, P007 |
+| D-021 | Nov 30 | ChatGPT (flagged mismatch) | Host follower count | Add as P1 requirement | **7A — drop from persona** | Approved | Chose option 7A | No follower-count feature | P005, P006, P007 |
+| D-022 | Nov 30 | ChatGPT (findings) / Claude (disposition) | Remaining P005 findings as dispositioned by Claude (accept / partial accept) | Per-finding table in P006 | **Approve disposition as proposed** | Approved | "rest all looks good to me" | Spec v1.1 changes (see iteration log) | P005, P006, P007 |
+| D-023 | Nov 30 | ChatGPT (ARCH-04 found no reply link) / Claude (options) | Q&A structure | Flat comments with host badge | **1A — one level of replies, only the event's host replies** | Approved | Chose option 1A | `parent_comment_id` + reply trigger; T-DATA-02 | P008, P010, P011 |
+| D-024 | Nov 30 | ChatGPT (SEC-02 inconsistency) / Claude (options) | Suspended users removing own likes/saves/follows | Allow cleanup deletes | **2A — strictly read-only, including deletes and moderator actions** | Approved | Chose option 2A | `can_write()` on every write incl. DELETE; T-SEC-06 | P008, P010, P011 |
+| D-025 | Nov 30 | ChatGPT (SEC-06: trusted pipeline) / Claude counter (limits + safe display) | Upload validation | Trusted upload pipeline (needs service role at runtime or an edge function) | **3A — Server Action check + bucket limits + `<img>`-only display; limitation documented** | Approved | Chose option 3A | ADR-011; residual risk in security.md §9 | P008, P010, P011 |
+| D-026 | Nov 30 | ChatGPT (SEC-04: last-admin protection) / Claude counter (admin via seed only) | Admin role management | Admin UI with last-admin protection | **4A — admin granted only by seed/SQL** | Approved | Chose option 4A | ADR-010; T-SEC-08 | P008, P010, P011 |
+| D-027 | Nov 30 | ChatGPT (P008 findings) / Claude (P010 disposition) | All other P008 findings as dispositioned (accept / partial accept: SEC-01 data placement instead of views; SEC-09 provider settings, no CAPTCHA) | Per-finding table in P010 | **Approve disposition** | Approved | Approved alongside 1A–4A; no separate comment | architecture/security/CLAUDE.md v1.1, requirements v1.2 | P008, P010, P011 |
