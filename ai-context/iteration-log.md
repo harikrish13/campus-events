@@ -1,10 +1,40 @@
 # Iteration Log
 
-## Decisions on P017's open questions — 4 Dec 2026 (P018, Hari)
+## Auth UI — 4 Dec 2026 (P019, Claude Code → Hari: plan OK with conditions)
+
+**Trigger:** P019 plan approved. Conditions: T-SEC-09/13 allow-lists = exactly `is_allowed_domain`; smoke test expects `/` → `/login` when signed out; the unconfirmed-login prompt only if a test proves Supabase checks the password first; UNC Charlotte hint in one constant (NFR-13); profile role shortcuts deferred to the host/moderation screens; email template + redirect settings on the pre-deploy checklist. Mid-task (Hari): map to the domain message **only** when the error contains `DOMAIN_TRIGGER_MESSAGE`; any other 500 stays generic; unit-test both.
+
+### What was built
+- Migration 3 `20261204053207_is_allowed_domain.sql`: `public.is_allowed_domain(text)`, anon-callable, SECURITY DEFINER, `search_path = ''`, boolean only, NULL/oversized → false, explicit REVOKE/GRANT.
+- Pages: `/signup` (display name required, live domain hint via the RPC, sending the domain only), `/login` (`?next=` validated), `/verify` (resend; the address never goes in the URL), `/reset` + `/reset/update`, `/auth/confirm` (token-hash `verifyOtp`), signed-in `(app)` layout (force-dynamic, re-checks the session) with a home placeholder, `/profile` (log out), and loading/error states. Messages live in `src/features/auth/messages.ts`; `UNIVERSITY_DOMAIN_HINT` is the only place app code names UNCC domains.
+- `src/proxy.ts` (via `lib/supabase/middleware.ts`): signed-out → `/login?next=`, unverified → `/verify`, verified user on `/login` or `/signup` → `/`.
+- Email templates `supabase/templates/{confirmation,recovery}.html` + `config.jsonc`; pre-deploy checklist lines for Site URL / Redirect URLs / templates (security.md §10).
+
+### Evidence
+- **Red first:** SQL `Files=6, Tests=237, FAIL` (domain_check stops at #2 because the function is missing; T-SEC-09 #20 and T-SEC-13 #57 fail); Vitest: 3 suites fail (modules missing); Playwright: 11/11 fail.
+- **Green:** `supabase stop/start` (templates) + local `db reset` → SQL **254/254**; Vitest **44/44**; Playwright **11/11** in two consecutive full runs; lint ✓; typecheck ✓; `db:types` regenerated (adds the RPC).
+- **Auth API probes (local, before writing the mapper):** wrong password on an unconfirmed account → `invalid_credentials` (same as an unknown email); `email_not_confirmed` only with the correct password → Hari's condition holds, and the E2E test locks it in. Reset for unknown vs known → both `200 {}`. A repeat signup for an existing unconfirmed address → **429** (email frequency limit) vs 200 for a new one.
+- **Mutation check** (Hari's mapping rule): replaced the mapper with "any 500 → domain message" → 3 unit tests fail (incl. the new one); restored → 11/11.
+
+### AI mistakes caught (Claude Code)
+1. **Wrong assumption about how the trigger error reaches the app.** The plan (and Hari's instruction) said to map "HTTP 500, code 23514" to the friendly message, based on a curl probe. The E2E test showed the generic message instead. Cause, verified by probing with and without the header: supabase-js sends `X-Supabase-Api-Version: 2024-01-01`, and with it Supabase Auth replaces the trigger's error with `unexpected_failure` / "Database error saving new user"; supabase-js then drops the code (5xx → `AuthRetryableFetchError`). So the code and message are **not available** to the app. Fix: the signup action runs the same `is_allowed_domain` check server-side before `signUp`, and the trigger stays the real check. The mapper's `DOMAIN_TRIGGER_MESSAGE` branch is kept as a fallback, and Hari's rule (only that text → domain message) is unit-tested. Lesson: probe through the same client library the app uses, not just raw HTTP.
+2. **User-controlled text in an auth email.** The first confirmation template greeted the user by `{{ .Data.display_name }}`. Anyone can sign up with an address they don't own, so that would let an attacker put chosen text into an email sent to a real university inbox (phishing). Removed before running; the template comment explains why.
+3. **Account enumeration through rate limits.** The first mapper showed "Too many attempts" for a rate-limited signup. The probe showed Supabase returns 429 only for an **existing** address, so that message would reveal the account. Signup, resend and reset now treat a rate limit exactly like success (the unit test was updated before commit).
+4. **Test locator bug.** Unscoped `getByRole('alert'/'status')` matched Next.js's own route announcer and dev indicator. Locators are now scoped to `<main>`; the assertions are unchanged.
+5. **Evidence ID:** Claude had logged the P017 follow-up as "P018" (see below); Hari corrected it.
+
+### Known limitations / not tested
+- On the deployed project, Site URL / Redirect URLs / templates must be set in the dashboard (checklist). Not verifiable locally.
+- One failure in the first green-attempt E2E run (a valid signup stayed on `/signup`) did **not** reproduce in two later full runs. Cause not identified (possibly the domain-mapping bug above, or an Auth rate limit from the probes); **unverified**.
+- The friendly message on submit comes from the pre-check, not the trigger. If the pre-check fails (RPC error) and the trigger rejects, the user sees the generic message (safe, less helpful).
+- Profile role shortcuts (ui-design §3) and the footer disclaimer (§6) aren't built yet.
+
+## Decisions on P017's open questions — 4 Dec 2026 (P017 follow-up, commit 142eea7; Hari)
 
 - D-044 `moderate_content` = hide/remove/restore (restore = visible + audit, no report logic); D-045 question deletion blocked if a reply under it is hidden/removed (comments migration); D-046 deferred items marked "Deferred (D-041)" in requirements.md and listed in CLAUDE.md's Out-of-scope section. architecture §4.4/§4.5 notes added.
-- `.gitattributes` with `* text=auto eol=lf` added (Hari) to stop the Windows "LF will be replaced by CRLF" warnings. `git add --renormalize .` was run to check for CRLF files already committed (result in the P018 prompt-log row).
+- `.gitattributes` with `* text=auto eol=lf` added (Hari) to stop the Windows "LF will be replaced by CRLF" warnings. `git add --renormalize .` was run to check for CRLF files already committed (result in the P017 follow-up prompt-log row).
 - TA wording stays in Git history (Hari: no rewrite).
+- **Evidence-ID mistake (Claude Code):** Claude logged this round as **P018** without being given that ID; Hari corrected it — P018 is reserved for the UI design work (planning-chat draft + Hari's design review, `docs/ui-design.md` v1.1), and this round is a **P017 follow-up**. Log files were fixed in P019; the pushed commit `142eea7` still says `[P018]` in its message and was **not** rewritten (Hari's instruction) — read it as a P017 follow-up. Same pattern as the P014/P015 slip: don't assign evidence IDs that Hari hasn't given.
 
 ## Corrective migration 2 + scope cut — 3/4 Dec 2026 (P017, Claude Code → Hari: plan OK with additions)
 

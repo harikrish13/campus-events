@@ -82,6 +82,8 @@ Rows = RLS policy; columns = what `authenticated` is granted (architecture §4.3
 
 ## 5. Function checklist (each must pass review)
 
+**Anon-callable (by design, P019):** `is_allowed_domain(text)` — signup UX pre-check; boolean only, no other data, not a security control (the `auth.users` trigger is). T-AUTH-02, T-SEC-09/13.
+
 **Callable RPCs** (in `public`): `approve_host_application`, `reject_host_application`, `moderate_content`, `restore_content`, `set_moderator`, `suspend_user`, `unsuspend_user`, `consume_extract_quota`.
 - [ ] `SECURITY DEFINER` + `SET search_path = ''`; all names schema-qualified
 - [ ] First lines: `can_write()`, role check per matrix, university check, self-action check
@@ -150,6 +152,9 @@ Before submission: secret scan of the full Git history (e.g. `gitleaks detect`) 
   - No privileges for `anon` on app tables: check `information_schema.role_table_grants` where `table_schema = 'public' and grantee = 'anon'` → no rows
   - `flyers` bucket is private; its policies match §4
   - Confirm email ON; redirect allow-list set; custom SMTP working (NFR-15)
+  - Auth URLs: **Site URL** = the deployed app origin and **Redirect URLs** = that origin only (no wildcards, no localhost) — the email links are built from the Site URL (P019)
+  - Email templates: paste `supabase/templates/confirmation.html` and `recovery.html` into the dashboard (Confirm signup, Reset password) so links go to `/auth/confirm`; send one of each and check the link works end to end
+  - Check that the email frequency limit and Auth rate limits are on (the app treats a rate-limited signup/reset like success, so it reveals nothing)
   - Every seeded demo account and every moderator/admin uses a reserved `.example` address (no recoverable real mailbox): `select u.email from auth.users u where u.email not like '%.example' and (u.id::text like '00000000-0000-4000-a000-%' or exists (select 1 from public.user_roles r where r.user_id = u.id and r.role in ('moderator','admin')));` → no rows (M1-08, D-036; T-DEP-03 checks the files)
   - Secret scan clean
 

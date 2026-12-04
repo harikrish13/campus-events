@@ -1,3 +1,3 @@
 # Normalize line endings: LF in the repo and in working copies, on every OS
-# (stops Windows "LF will be replaced by CRLF" warnings; P018). Git detects binaries itself.
+# (stops Windows "LF will be replaced by CRLF" warnings; P017 follow-up, commit 142eea7). Git detects binaries itself.
 * text=auto eol=lf

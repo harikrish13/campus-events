@@ -1,15 +1,19 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isPublicPath } from "@/features/auth/redirect";
 import type { Database } from "@/types/database";
 import { getSupabasePublishableKey, getSupabaseUrl } from "./env";
 
 /**
- * Refreshes the Supabase session on every request and writes the updated auth
- * cookies (plus the library's no-cache headers) onto the response.
- * Called from src/proxy.ts (Next.js 16 renamed middleware.ts → proxy.ts).
- *
- * P012 scope: session refresh only. Redirecting signed-out / unverified users
- * to /login and /verify is added with the auth pages (FR-02).
+ * Runs before every matched route (src/proxy.ts; Next.js 16 renamed
+ * middleware.ts → proxy.ts):
+ *  1. refreshes the Supabase session and writes the auth cookies (plus the
+ *     library's no-cache headers) onto the response;
+ *  2. route protection (FR-02, P019): signed-out → /login?next=<path>;
+ *     signed-in but unverified → /verify; a verified user opening /login or
+ *     /signup → /.
+ * Pages check again server-side ((app)/layout.tsx); this is not the only layer,
+ * and the database (RLS) is the real boundary.
  */
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -36,9 +40,40 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Validates the JWT and triggers a refresh if needed. Keep this call directly
-  // after creating the client so the refreshed cookies land on `response`.
-  await supabase.auth.getClaims();
+  // Validates the session with the Auth server (and refreshes it if needed).
+  // Keep this directly after creating the client so refreshed cookies land on
+  // `response`. getUser() (not getClaims) because we need email_confirmed_at.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const { pathname, search } = request.nextUrl;
+
+  if (!isPublicPath(pathname)) {
+    if (!user) {
+      const url = new URL("/login", request.url);
+      url.searchParams.set("next", pathname + search);
+      return redirectWithCookies(url, response);
+    }
+    if (!user.email_confirmed_at) {
+      return redirectWithCookies(new URL("/verify", request.url), response);
+    }
+  } else if (user?.email_confirmed_at && (pathname === "/login" || pathname === "/signup")) {
+    return redirectWithCookies(new URL("/", request.url), response);
+  }
 
   return response;
+}
+
+/** A redirect that keeps any refreshed auth cookies and no-cache headers. */
+function redirectWithCookies(url: URL, from: NextResponse): NextResponse {
+  const redirect = NextResponse.redirect(url);
+  for (const cookie of from.cookies.getAll()) {
+    redirect.cookies.set(cookie);
+  }
+  for (const key of ["cache-control", "expires", "pragma"]) {
+    const value = from.headers.get(key);
+    if (value) redirect.headers.set(key, value);
+  }
+  return redirect;
 }

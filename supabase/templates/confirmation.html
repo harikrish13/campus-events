@@ -1,0 +1,9 @@
+<!-- CampusPulse signup confirmation (P019). The link goes to the APP's /auth/confirm route,
+     which verifies the token hash server-side (works on any device; no PKCE cookie needed).
+     Deployed: paste the same template into the Supabase dashboard (security.md §10).
+     No user-supplied text (e.g. the display name) appears here: anyone can sign up with an
+     address they don't own, so the email must not carry attacker-chosen content. -->
+<h2>Confirm your CampusPulse account</h2>
+<p>Confirm your university email to start using CampusPulse:</p>
+<p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/">Confirm my email</a></p>
+<p>If you didn't sign up, you can ignore this email.</p>

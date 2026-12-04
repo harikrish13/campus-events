@@ -138,10 +138,12 @@ select is(
   0::bigint, 'T-SEC-09: anon can execute no private function');
 select is(has_schema_privilege('anon', 'private', 'usage'), false,
   'T-SEC-09: anon has no usage on schema private');
-select is(
-  (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-   where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')),
-  0::bigint, 'T-SEC-09: anon can execute no function in public');
+-- P019 (approved): the only anon-callable function is the signup domain pre-check.
+select set_eq(
+  $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') $$,
+  array['is_allowed_domain(text)'],
+  'T-SEC-09: anon can execute exactly one function in public: is_allowed_domain(text)');
 select is(
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'private' and not ('search_path=""' = any(coalesce(p.proconfig, '{}')))),
@@ -316,10 +318,11 @@ select set_eq(
      where n.nspname = 'private' and has_function_privilege('authenticated', p.oid, 'execute') $$,
   array['is_active_member','is_suspended','can_write','has_role','current_university','can_view_event'],
   'T-SEC-13: authenticated can execute exactly the 6 private policy helpers');
-select is(
-  (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-   where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')),
-  0::bigint, 'T-SEC-13: authenticated can execute no function in public');
+select set_eq(
+  $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute') $$,
+  array['is_allowed_domain(text)'],
+  'T-SEC-13: authenticated can execute exactly one function in public: is_allowed_domain(text) (P019)');
 
 -- M1-05: a function created later by the migration role must not inherit PUBLIC execute.
 create function public.t_sec_13_probe() returns integer language sql as 'select 1';

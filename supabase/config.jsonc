@@ -285,13 +285,19 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // CampusPulse (P019): links point to the app's /auth/confirm route (token hash verified
+      // server-side, works on any device). The deployed project needs the same templates set in
+      // the dashboard — security.md §10 pre-deploy checklist.
+      "template": {
+        "confirmation": {
+          "subject": "Confirm your CampusPulse account",
+          "content_path": "./supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "Reset your CampusPulse password",
+          "content_path": "./supabase/templates/recovery.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

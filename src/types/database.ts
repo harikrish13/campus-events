@@ -437,7 +437,9 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "is_allowed_domain":
+{ Args: { "p_domain": string }; Returns: boolean
+                           }
           }
           Enums: {
             "app_role": "host"|"moderator"|"admin","application_status": "pending"|"approved"|"rejected","event_status": "published"|"cancelled","event_type": "in_person"|"online"|"hybrid","event_visibility": "campus_only"|"open","moderation_state": "visible"|"hidden"|"removed","report_status": "pending"|"dismissed"|"actioned"

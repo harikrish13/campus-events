@@ -1,0 +1,7 @@
+<!-- CampusPulse password reset (P019). The link goes to the APP's /auth/confirm route, which
+     verifies the token hash and then shows the "set a new password" page.
+     Deployed: paste the same template into the Supabase dashboard (security.md §10). -->
+<h2>Reset your CampusPulse password</h2>
+<p>Someone asked to reset the password for this account. To choose a new password:</p>
+<p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/reset/update">Reset my password</a></p>
+<p>If you didn't ask for this, you can ignore this email — your password stays the same.</p>

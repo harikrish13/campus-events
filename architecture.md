@@ -99,6 +99,7 @@ Times are `timestamptz` (UTC); the UI formats them in `universities.timezone`.
   - Email update to a domain of a different (or no) university → exception → change blocked.
 - `AFTER INSERT` trigger creates `profiles` (with matched `university_id`) and an empty `account_status` row. Display name comes from signup metadata (trimmed of all leading/trailing whitespace, ≤ 50 chars); if it is missing or whitespace-only the trigger uses a neutral alias `Member-` + the first 6 hex chars of the user id — **never** the email local part (M1-09, D-037). The signup form requires a display name (ui-design §4.1).
 - Confirm email is ON (no session until verified); helpers also check `email_confirmed_at`.
+- **Auth UI (P019):** the signup form calls `public.is_allowed_domain(domain)` (anon-callable, SECURITY DEFINER, boolean only, sends only the domain) for a friendly hint while typing, and the signup Server Action calls it again before `signUp`. Supabase Auth hides the trigger's message from supabase-js (it returns "Database error saving new user"), so this pre-check is how the friendly message is produced. **The trigger stays the real check.** Email links (custom templates in `supabase/templates/`) go to the app's `/auth/confirm?token_hash=…&type=…`, which calls `verifyOtp` server-side (works on any device). `?next=` return URLs accept only same-origin relative paths.
 - No email-change UI. Auth abuse controls (rate limits, redirect allow-list, non-enumerating messages) are Supabase Auth settings — see `security.md` §6.
 
 ### 4.2 Authorization helpers (`private` schema)
@@ -200,7 +201,7 @@ Host uploads image → /api/flyer/extract (Route Handler, Node runtime)
 
 ### 4.8 Rendering and caching
 - Routes under `(app)/` set `dynamic = 'force-dynamic'`; no data caching around user-specific queries.
-- Public routes: `/login`, `/signup`, `/verify`, `/reset` only.
+- Public routes: `/login`, `/signup`, `/verify`, `/reset` and the `/auth/confirm` email-link handler only. `src/proxy.ts` sends signed-out users to `/login?next=<path>` and unverified users to `/verify`; `(app)/layout.tsx` checks again.
 
 ### 4.9 Where each rule is enforced (ARCH-08)
 | Rule | Zod (UX) | Database enforcement |
