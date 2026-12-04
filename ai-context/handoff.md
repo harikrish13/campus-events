@@ -1,6 +1,6 @@
 # Handoff — from planning chat (Claude, claude.ai) to Claude Code
 
-**Written:** 3 Dec 2026, 00:02 ET, by Claude (Opus 5.5) at the end of the planning and design phase (P001–P011).
+**Written:** 3 Dec 2026, 00:02 ET, by Claude (Opus 5.5) at the end of the planning and design phase (P001–P011). §4 updated 4 Dec by Claude Code (P017).
 **Purpose:** Claude Code can't see the planning conversation. This file carries the context that isn't already in the spec files. Read it after `CLAUDE.md`. If this file and a spec file disagree, the spec file wins; ask Hari.
 
 ---
@@ -15,7 +15,7 @@
 
 ## 2. Who you're working with
 
-- **Hari Krishna Rangaraj** — MS IT student at UNC Charlotte, HCI lab TA. Backend, ML/AI and UI/UX background.
+- **Hari Krishna Rangaraj** — MS IT student at UNC Charlotte.
 - **Working style:** brief and informal messages; prefers iterative refinement; expects you to infer intent and use the repo's files rather than asking many questions. Ask only when a decision is genuinely his (scope, security trade-offs, anything irreversible) — and then offer lettered options with a recommendation, e.g. "1A 2B". He answers in that format.
 - **His role as defined for the course:** AI proposes, Hari approves or rejects. Keep that visible: plan → wait → implement → show real test output.
 - **Environment:** Windows, VS Code, **PowerShell** (give PowerShell syntax, not bash). Git connected in VS Code. Docker Desktop installed and running. Node version not yet confirmed — check.
@@ -37,10 +37,16 @@
 
 ## 4. Where things stand right now
 
-- **Done:** all specs approved; repo public; Docker running.
-- **Not done:** no application code, no migrations, no tests. `docs/traceability-matrix.md` lists 67 planned tests; all "Not run".
-- **Possibly pending:** Hari may not yet have committed the v1.2 docs zip — check `git log` and `git status` first.
-- **Schedule:** the plan in `docs/project-plan.md` §7 assumed the build started 30 Nov; it actually starts 3 Dec. Hari said not to worry about the schedule and to continue. Don't re-plan unprompted, but if P1 work threatens a working, tested P0 by the deadline, raise it once with a cut list (suggested cut order in project-plan §7 contingencies: admin page → duplicate check → share → follows; flyer autofill protected).
+*Updated 4 Dec 2026 by Claude Code at the end of P017. Sections 3 and 5–10 are from 3 Dec 00:02 and partly out of date. For history, read `ai-context/iteration-log.md`, `prompt-log.md` and `decision-log.md`, which are current.*
+
+- **Built and tested (local):** scaffolding (P012); migration 1 (schema, column grants, RLS, `private` helpers, auth triggers; P014); **migration 2** (fixes from the ChatGPT review P015 → disposition P016 → D-035 – D-042; P017). Synthetic seed with demo accounts on reserved domains only (`charlotte-demo.example`, `riverside-state.example`; no passwords).
+- **Tests:** `npx supabase test db` → **236/236** (auth 34, isolation 60, security 63, rbac 52, data 27); Vitest 10/10; lint + typecheck clean; CI (lint, typecheck, unit) on every push. Matrix status is filled in only for tests that ran.
+- **Scope (D-041, 3 Dec):** deferred: follows + Following tab, share, reports + queue, duplicate detection, admin UI, all P2. Kept: likes/saves, flyer autofill, and a **minimal moderator Hide/Remove** (`moderate_content` RPC, no queue). Reports and follows are closed at the database (no INSERT).
+- **UI spec:** `docs/ui-design.md` v1.1 (includes Hari's design review), now on CLAUDE.md's read list (D-043).
+- **No application UI yet; nothing deployed.** Pre-deploy gate (D-031/D-033): word filter, quotas/burst, flyer ownership, event-area check must exist and pass first. Every remote step needs Hari's approval.
+- **Next (suggested order, P0 first):** auth UI (signup requires a display name) → host apply + `approve/reject_host_application` RPCs → events CRUD with the event-area and flyer-ownership triggers + flyer storage → feed / explore / detail + directions → comments + host replies (reply trigger, then re-grant `parent_comment_id`) + word filter + quotas → likes/saves + Saved → `moderate_content` → AI provider spike → flyer autofill + 10-flyer eval → deploy + SMTP (NFR-15) → docs/README.
+- **Open questions for Hari:** does `moderate_content` also need *restore*? Should deleting a visible question be blocked when a moderator has hidden its host reply (today it cascades unless the reply is reported)? The UNC Charlotte map coordinates still need his check.
+- **Evidence IDs:** next free **P018**, next decision **D-044**. Agents push after passing checks and never force-push (D-028), which supersedes §6 "Hari pushes".
 
 ## 5. Next tasks, in order
 

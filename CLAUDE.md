@@ -5,11 +5,12 @@ You are implementing **CampusPulse**, a campus events web app, for a graduate co
 ## Read before any task
 1. `docs/requirements.md` — what to build (FR/NFR IDs)
 2. `docs/user-stories.md` — acceptance criteria (your tests come from these)
-3. `architecture.md` — how to build it
-4. `security.md` — what must never break
-5. `docs/traceability-matrix.md` — which test proves which requirement
-6. `ai-context/handoff.md` — project history, Hari's working style, current status, next tasks, evidence conventions (read once at the start of a session)
-7. `docs/assignment-brief.md` — the course requirements this project is graded on
+3. `docs/ui-design.md` — the UI/UX spec: screens, navigation, states, accessibility (v1.1 includes Hari's design review)
+4. `architecture.md` — how to build it
+5. `security.md` — what must never break
+6. `docs/traceability-matrix.md` — which test proves which requirement
+7. `ai-context/handoff.md` — project history, Hari's working style, current status, next tasks, evidence conventions (read once at the start of a session)
+8. `docs/assignment-brief.md` — the course requirements this project is graded on
 
 If these disagree with each other or with a task, **stop and ask**. Do not resolve contradictions yourself.
 

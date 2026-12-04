@@ -5,7 +5,7 @@
 | **Course** | AI-Assisted Software Engineering — Final Project |
 | **Owner** | Hari Krishna Rangaraj |
 | **Due** | 6 Dec 2026 (internal target: feature-complete and tested by 3 Dec) |
-| **Status** | v1.1 — revised after independent review P005, 30 Nov 2026 |
+| **Status** | v1.2 — scope cut 3 Dec 2026 (D-041); v1.1 revised after independent review P005, 30 Nov 2026 |
 | **Sources** | Planning session with Claude (29 Nov), ChatGPT critique (P002), Claude counter-review (P003), ChatGPT spec review (P005), Claude disposition (P006), Hari's decisions (P007) |
 
 ---
@@ -23,9 +23,9 @@ This app gives students at a university **one verified, social feed of events ha
 | O1 | Restrict access to users with verified email addresses on approved university domains | 100% of signups on non-approved domains are rejected, including direct Auth API calls; unverified users get no data (tests T-AUTH-*) |
 | O2 | Only trusted hosts can post | A student account cannot create an event through the UI **or** a direct database API call (T-RBAC-*) |
 | O3 | Campus-only events stay on campus | A user from University B cannot read a University A campus-only event, its comments or its flyer (T-ISO-*) |
-| O4 | Students can find and engage with events | A student can discover, open, like, save, comment on and share an event in under 1 minute in the demo |
+| O4 | Students can find and engage with events | A student can discover, open, like, save and comment on an event in under 1 minute in the demo (share deferred, D-041) |
 | O5 | AI makes posting faster, not riskier | On 10 synthetic flyers with expected values for 6 fields (title, date, start, end, location, category): ≥ 85% accuracy on fields that are clearly present; 100% of intentionally missing fields left empty; 100% of invalid outputs handled safely; 0 automatic publishes; 0 privilege changes from prompt-injection flyers. *Targets, not results.* |
-| O6 | Spam stays contained | Rate limits, word filter, duplicate check and report threshold all pass their tests (T-MOD-*) |
+| O6 | Spam stays contained | Rate limits and word filter pass their tests (T-MOD-01–04, T-CON-02); moderators can hide/remove content. Duplicate check and report threshold deferred (D-041) |
 | O7 | The process is fully evidenced | Every AI interaction has an evidence ID, a screenshot and a decision in `ai-context/prompt-log.md` |
 
 **Minimum release** = O1, O2, O3, O6 (P0 parts) and O7. **Target release** adds O4 and O5 (needs P1).
@@ -49,17 +49,18 @@ This app gives students at a university **one verified, social feed of events ha
 - Responsive UI (mobile bottom nav, desktop sidebar)
 - Synthetic seed data, one pre-verified demo account per role, reset script
 
-**P1 — Should have (Dec 2)**
-- Likes, saves, follow hosts, Following tab, copy-link share
-- Report button → temporary auto-hide → reports queue (restore/remove)
-- Duplicate-event detection
-- **AI flyer autofill** (flagship AI feature)
-- Admin page (assign moderators, suspend accounts) and remaining audit logging
+**P1 — Should have** *(revised by the 3 Dec scope cut, D-041)*
+- Likes and saves, Saved tab (FR-20, FR-17)
+- **AI flyer autofill** (flagship AI feature; FR-32–35, FR-39)
+- **Minimal moderator Hide/Remove** on events and comments: `moderate_content` RPC, own university (admin: any), audit row, **no reports queue** — kept because it was part of Hari's original requirement
 
-**P2 — Could have (only after P0 and P1 pass testing; dropped otherwise)**
-- "Happening Now" map tab, bounded to the campus area
-- In-app notifications and event reminders
-- AI moderation as a second layer on comments
+**Deferred — 3 Dec scope cut (D-041).** Reason (Hari): *time; a secure, tested core beats breadth.* Requirement IDs and stories stay in `requirements.md` for a later release; their tests are marked *Deferred* in the traceability matrix.
+- Follow hosts + Following tab (FR-21, FR-16). Closed at the database: no INSERT on `host_follows` (P017)
+- Copy-link share (FR-22)
+- Report button, auto-hide, reports queue (FR-26, FR-27). Closed at the database: no INSERT on `reports` (P017)
+- Duplicate-event detection (FR-28)
+- Admin page: assign moderators, suspend accounts (FR-30); remaining audit logging that depends on it
+- All P2: "Happening Now" map (FR-18), notifications and reminders (FR-23), AI comment moderation (FR-31)
 
 ### Out of scope (Won't have)
 - Calendar import from university systems
@@ -128,7 +129,7 @@ This is in addition to the NFR-15 email gate and the security.md §10 pre-deploy
 | Custom SMTP isn't working by end of Dec 1 | Keep email verification on; create demo accounts pre-verified via the admin API so grading doesn't depend on email; document the gap |
 | AI provider quota exhausted or down | Manual form entry always works (NFR-12); run the flyer evaluation with a second vision-capable provider and record which was used |
 | Vercel deploy fails | Fix from build logs; worst case, document local run steps and submit with screenshots of the local app |
-| P1 slips past Dec 2 | Cut in order: admin page → duplicate check → share → follows; flyer autofill is protected |
+| P1 slips past Dec 2 | Cut in order: admin page → duplicate check → share → follows; flyer autofill is protected. **Applied 3 Dec (D-041)**, together with reports and all P2 |
 
 ## 8. AI orchestration
 

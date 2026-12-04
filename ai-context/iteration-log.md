@@ -1,5 +1,29 @@
 # Iteration Log
 
+## Corrective migration 2 + scope cut — 3/4 Dec 2026 (P017, Claude Code → Hari: plan OK with additions)
+
+**Trigger:** P016 disposition approved (D-035 – D-040). P017 plan approved with additions: T-DATA-04 / T-DEP-03, RESTRICT side effects as known limitations with a neutral UI message, authors can't delete hidden/removed comments **now**, `[[:space:]]` gap documented (D-042); **scope cut** (D-041); `docs/ui-design.md` v1.1 is the UI spec (D-043).
+
+### What changed
+- `supabase/migrations/20261204044737_m1_review_fixes.sql`: global revoke of the EXECUTE-to-PUBLIC default for functions created by `postgres` (M1-05) · `is_suspended()` fails closed (M1-06) · `COMMENT ON FUNCTION has_role` (M1-07/D-040) · display-name alias `Member-XXXXXX`, full whitespace trim (M1-09) · finite event times (M1-10) · 7 blank-text CHECKs → `~ '[^[:space:]]'` (M1-12) · no INSERT on `comments.parent_comment_id` (M1-01/M1-04) · `reports.comment_id ON DELETE RESTRICT` (D-035) · authors delete only visible comments (D-042) · reporter sees own report only while the target is visible (M1-03) · no INSERT on `reports` / `host_follows` (D-041; resolves M1-02 for now).
+- `seed.sql`: UNCC demo accounts moved to `cp-demo-*@charlotte-demo.example`; the alias is mapped to UNC Charlotte in the seed only (M1-08/D-036).
+- Docs: decision log D-041 – D-043; project-plan §3 scope (v1.2); traceability (deferred rows, 7 new tests, statuses only for tests that ran); requirements §4 known limitations; architecture §4.1/4.2/4.3/4.9/§6 and security §4/§10 brought in line; CLAUDE.md read list + `docs/ui-design.md`; Hari's TA role removed from handoff.md at his request. The older wording still exists in Git history, which was not rewritten (rule 13).
+
+### Evidence
+- **Red first:** with the new tests and migration 1 + old seed: `Files=5, Tests=236, Result: FAIL`. 39 failing, each tied to a planned fix: auth 4 (alias/trim), data 19 (infinity 3, whitespace 9, delete-evidence 7), isolation 3 (report closed ×2, report receipt after visibility change), rbac 5 (missing `account_status`), security 8 (`parent_comment_id`, report/follow INSERT, column allow-list, 4 × new-function PUBLIC execute). Vitest T-DEP-03: 2 failing (seed).
+- **Green:** `npx supabase db reset` (local) → `Files=5, Tests=236, Result: PASS`. Vitest 10/10, lint ✓, typecheck ✓; `db:types` regenerated with no diff.
+- Rolled-back probe before planning: pgTAP is created by `supabase_admin`, so the PUBLIC revoke can't break the test harness; new functions in `public`/`private` then have no execute for anon/authenticated.
+
+### AI mistakes caught (Claude Code)
+1. **Repeated the P016 probe mistake in the new tests, caught before running.** Two fixtures inserted comments *as `authenticated`* with an explicit `id` (no INSERT privilege on `id`), so they would have failed with 42501 for the wrong reason, and in `rbac_test` the "active user can comment" control would have looked like a security failure. Caught on review of the test files; the rows are now inserted without `id` and found by body.
+2. **T-DEP-03 false positive.** The first "no real UNCC mailbox in the seed" regex (`@(charlotte|uncc)\.edu`) also matched the new seed *comment* explaining the rule, so it failed on the fixed seed. Narrowed to SQL string literals (`'…@charlotte.edu'`), added a self-check that the pattern still detects a real literal, and re-ran it against the **old** seed (stashed) to confirm it is still red there. The check is narrower in what it reads, not weaker in what it rejects.
+
+### Known limitations / not tested
+- T-RBAC-01 / T-SEC-06: upload, flyer delete, AI extraction and RPC parts not runnable yet; follow/report creation is closed for everyone, so it proves nothing about suspension.
+- T-ISO-04: flyer-URL part not run (storage not built).
+- Deleting a visible question still cascades to its host reply even if a moderator hid that reply (unless the reply has a report). Raised with Hari as a possible follow-up for the comments migration.
+- The `moderate_content` RPC (kept by D-041) is not built in P017; whether moderators also need *restore* is open.
+
 ## Migration 1 review disposition — 3 Dec 2026 (P015 ChatGPT review → P016 Claude Code disposition → APPROVED, D-035 – D-040)
 
 - ChatGPT (P015): approve with fixes, 8.6/10, M1-01–M1-12. Claude Code reproduced every checkable claim against the local DB before dispositioning (details + table: `ai-context/reviews/P016_claude_disposition_migration1.md`).
