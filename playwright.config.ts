@@ -8,7 +8,7 @@ export default defineConfig({
   testDir: "tests/e2e",
   forbidOnly: !!process.env.CI,
   retries: 0, // no retries: a flaky test is a finding, not something to hide (P020)
-  // P024 (proposed D-058, awaiting Hari): 2 workers, not the default 4 (half the cores).
+  // P024 (D-058, approved by Hari): 2 workers, not the default 4 (half the cores).
   // With 4, the heavier event flows starved the machine (Next + Docker + Auth + Chromium):
   // T-AUTH-04 took 35 s and hit the 30 s timeout; with 2 it takes 8 s and the whole run is
   // faster (1.6 min vs 2.2 min). Same root-cause approach as D-050: fix the load, not the waits.

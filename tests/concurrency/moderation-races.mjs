@@ -12,7 +12,7 @@
 //
 // Run: npm run test:concurrency   (needs `npx supabase start`)
 import { randomUUID } from "node:crypto";
-import { asUser, checker, insertUsers, lockWaiters, psql, scalar, sleep } from "./local-db.mjs";
+import { asUser, checker, insertUsers, psql, scalar, sleep, waitForLockWaiter } from "./local-db.mjs";
 
 const HOLD_SECONDS = 3;
 const LOCK_TIMEOUT_MS = 1500; // a caller that (wrongly) waits on the lock fails with "lock timeout" instead
@@ -53,8 +53,7 @@ async function race(userA, sqlA, userB, sqlB, waitFragment) {
   const sessionA = psql(`begin; ${userA ? asUser(userA) : ""} ${sqlA}; select pg_sleep(${HOLD_SECONDS}); commit;`);
   await sleep(1000); // A holds the row lock and sleeps inside its transaction
   const sessionB = psql(`begin; ${asUser(userB)} set local lock_timeout = '${(HOLD_SECONDS + 5) * 1000}ms'; ${sqlB}; commit;`);
-  await sleep(700);
-  const waiting = waitFragment ? await lockWaiters(waitFragment) : null;
+  const waiting = waitFragment ? await waitForLockWaiter(waitFragment) : null;
   const [a, b] = await Promise.all([sessionA, sessionB]);
   return { a, b, waiting };
 }
@@ -152,8 +151,7 @@ try {
       select pg_sleep(${HOLD_SECONDS}); commit;`);
     await sleep(1000);
     const modCall = psql(`begin; ${asUser(u.modC)} select public.approve_host_application('${app3}'); commit;`);
-    await sleep(700);
-    const waiting = await lockWaiters("approve_host_application");
+    const waiting = await waitForLockWaiter("approve_host_application");
     check(waiting >= 1, `T-CON-07b: moderator C is waiting for the lock (waiting sessions: ${waiting})`);
     await scalar(`update public.account_status set suspended_at = now(), reason = 'race test' where user_id = '${u.modC}'; select 1;`);
     const [c] = await Promise.all([modCall, holder]);

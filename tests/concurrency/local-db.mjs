@@ -86,6 +86,24 @@ export async function lockWaiters(fragment) {
   );
 }
 
+/**
+ * Polls until a session whose query mentions `fragment` is waiting on a lock, for up to
+ * `timeoutMs` (default ~2 s; the lock holder sleeps 3 s). Same assertion as one sample —
+ * "B was seen waiting while A held the lock" — without depending on how fast B's
+ * `docker exec` starts under load (D-058 follow-up, Hari: P025 prompt; a single sample at
+ * 700 ms missed once in P024).
+ */
+export async function waitForLockWaiter(fragment, timeoutMs = 2000) {
+  const deadline = Date.now() + timeoutMs;
+  let n = 0;
+  do {
+    n = await lockWaiters(fragment);
+    if (n >= 1) return n;
+    await sleep(100);
+  } while (Date.now() < deadline);
+  return n;
+}
+
 export function checker() {
   const results = [];
   const check = (ok, label) => {

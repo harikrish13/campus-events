@@ -9,7 +9,7 @@
 //
 // Run: npm run test:concurrency   (needs `npx supabase start`)
 import { randomUUID } from "node:crypto";
-import { asUser, checker, insertUsers, lockWaiters, psql, scalar, sleep } from "./local-db.mjs";
+import { asUser, checker, insertUsers, psql, scalar, sleep, waitForLockWaiter } from "./local-db.mjs";
 
 const HOLD_SECONDS = 3;
 
@@ -57,8 +57,7 @@ try {
   const sessionB = psql(`begin; ${asUser(modB)}
     select public.approve_host_application('${app}');
     commit;`);
-  await sleep(700);
-  const waiting = await lockWaiters("approve_host_application");
+  const waiting = await waitForLockWaiter("approve_host_application");
   check(waiting >= 1, `session B is blocked on a lock while A holds the application row (waiting sessions: ${waiting})`);
 
   const [a, b] = await Promise.all([sessionA, sessionB]);

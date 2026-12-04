@@ -9,7 +9,7 @@
 //
 // Run: npm run test:concurrency   (needs `npx supabase start`)
 import { randomUUID } from "node:crypto";
-import { asUser, checker, insertUsers, lockWaiters, psql, scalar, sleep } from "./local-db.mjs";
+import { asUser, checker, insertUsers, psql, scalar, sleep, waitForLockWaiter } from "./local-db.mjs";
 
 const HOLD_SECONDS = 3;
 const run = randomUUID().slice(0, 8);
@@ -42,8 +42,7 @@ try {
   const sessionA = psql(`begin; ${asUser(host)} ${insertEvent("A")}; select pg_sleep(${HOLD_SECONDS}); commit;`);
   await sleep(1000);
   const sessionB = psql(`begin; ${asUser(host)} ${insertEvent("B")}; commit;`);
-  await sleep(700);
-  const waiting = await lockWaiters(`Quota race ${run} B`);
+  const waiting = await waitForLockWaiter(`Quota race ${run} B`);
   check(waiting >= 1, `T-MOD-04: insert B waits on A's quota row while A's transaction is open (waiting sessions: ${waiting})`);
 
   const [a, b] = await Promise.all([sessionA, sessionB]);
