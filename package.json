@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:concurrency": "node tests/concurrency/approve-race.mjs",
+    "test:concurrency": "node tests/concurrency/approve-race.mjs && node tests/concurrency/moderation-races.mjs",
     "db:types": "supabase gen types typescript --local > src/types/database.ts"
   },
   "dependencies": {

@@ -2,14 +2,17 @@
 -- Host applications (approve / reject RPCs) and moderator content actions (moderate_content).
 -- Test IDs: T-RBAC-02, T-RBAC-03, T-RBAC-04, T-SEC-07 (broadened, P020), T-MOD-07, T-MOD-08
 -- (docs/traceability-matrix.md). The two-session approve race is T-CON-04
--- (tests/concurrency/approve-race.mjs — pgTAP runs in one session).
+-- (tests/concurrency/approve-race.mjs — pgTAP runs in one session); T-CON-05/06/07 are in
+-- tests/concurrency/moderation-races.mjs. P022 (ChatGPT review P021, D-051): reject by self /
+-- student / suspended / unverified, comment moderation (other university, own, admin's),
+-- unverified moderator, NULL target/action (M4-02), forced audit failure leaves no partial state.
 -- Runs in one transaction and rolls back. Independent of seed.sql; requires the
 -- reference data installed by migration 1 (UNC Charlotte, its domains, categories).
 -- Decisions: D-041 / D-044 (moderate_content = hide, remove, restore), D-047 (removed is
 -- final in the app), D-048 (no self-moderation; moderators can't act on admin-owned content).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(54);
+select plan(69);
 
 create function pg_temp.new_user(p_id uuid, p_email text, p_confirmed boolean default true)
 returns void language sql as $$
@@ -77,7 +80,10 @@ from (values ('e6000000-0000-4000-8000-000000000001'::uuid, 'f0000000-0000-4000-
      as x(id, host, title)
 cross join public.universities u where u.slug = 'unc-charlotte';
 insert into public.comments (id, event_id, author_id, body)
-values ('c6000000-0000-4000-8000-000000000001', 'e6000000-0000-4000-8000-000000000004', 'f0000000-0000-4000-8000-000000000003', 'Student comment'); -- C1
+values ('c6000000-0000-4000-8000-000000000001', 'e6000000-0000-4000-8000-000000000004', 'f0000000-0000-4000-8000-000000000003', 'Student comment'),       -- C1
+       ('c6000000-0000-4000-8000-000000000002', 'e6000000-0000-4000-8000-000000000004', 'f0000000-0000-4000-8000-000000000004', 'Moderator''s own comment'),-- C2 (M1's)
+       ('c6000000-0000-4000-8000-000000000003', 'e6000000-0000-4000-8000-000000000004', 'f0000000-0000-4000-8000-00000000000b', 'Admin''s comment'),       -- C3 (HA's)
+       ('c6000000-0000-4000-8000-000000000004', 'e6000000-0000-4000-8000-000000000004', 'f0000000-0000-4000-8000-000000000003', 'Another student comment'); -- C4
 
 -- ===========================================================================
 -- T-RBAC-02  One pending application; https proof link with a real host and no userinfo (M1-11)
@@ -167,6 +173,22 @@ select lives_ok($$ insert into public.host_applications (org_name, org_role, des
   'T-RBAC-02: after a rejection the user may apply again');
 reset role;
 
+-- Atomicity (P022, D-051): if the audit insert (the function's LAST statement) fails, the
+-- call fails and leaves no status change or role behind. A temporary CHECK (false) on
+-- audit_log forces the failure; it exists only inside this rolled-back test transaction.
+-- Regression value: catches an exception handler that swallows an audit failure.
+alter table public.audit_log add constraint t_force_audit_failure check (false) not valid;
+select pg_temp.act_as('f0000000-0000-4000-8000-000000000005');   -- Test State moderator, A4 is Test State
+set local role authenticated;
+select throws_ok($$ select public.approve_host_application('a5000000-0000-4000-8000-000000000004') $$,
+  '23514', null, 'T-RBAC-03: a failing audit insert makes the approval fail');
+reset role;
+alter table public.audit_log drop constraint t_force_audit_failure;
+select is((select status::text from public.host_applications where id = 'a5000000-0000-4000-8000-000000000004')
+          || '|' || (select count(*) from public.user_roles where user_id = 'f0000000-0000-4000-8000-00000000000c' and role = 'host')
+          || '|' || (select count(*) from public.audit_log where target_id = 'a5000000-0000-4000-8000-000000000004'),
+  'pending|0|0', 'T-RBAC-03: after the failed audit insert: still pending, no host role, no audit row');
+
 -- ===========================================================================
 -- T-RBAC-04  Wrong caller → refused with the same error, no state change
 -- ===========================================================================
@@ -201,6 +223,23 @@ select pg_temp.act_as('f0000000-0000-4000-8000-000000000008');
 set local role authenticated;
 select throws_ok($$ select public.approve_host_application('a5000000-0000-4000-8000-000000000003') $$,
   'P0002', 'Application not available', 'T-RBAC-04: an unverified moderator cannot approve');
+select throws_ok($$ select public.reject_host_application('a5000000-0000-4000-8000-000000000003', 'no') $$,
+  'P0002', 'Application not available', 'T-RBAC-04: an unverified moderator cannot reject');
+reset role;
+select pg_temp.act_as('f0000000-0000-4000-8000-000000000009');
+set local role authenticated;
+select throws_ok($$ select public.reject_host_application('a5000000-0000-4000-8000-000000000003', 'no') $$,
+  'P0002', 'Application not available', 'T-RBAC-04: a moderator cannot reject their own application');
+reset role;
+select pg_temp.act_as('f0000000-0000-4000-8000-000000000003');
+set local role authenticated;
+select throws_ok($$ select public.reject_host_application('a5000000-0000-4000-8000-000000000003', 'no') $$,
+  'P0002', 'Application not available', 'T-RBAC-04: a student cannot reject');
+reset role;
+select pg_temp.act_as('f0000000-0000-4000-8000-000000000007');
+set local role authenticated;
+select throws_ok($$ select public.reject_host_application('a5000000-0000-4000-8000-000000000003', 'no') $$,
+  'P0002', 'Application not available', 'T-RBAC-04: a suspended moderator cannot reject');
 reset role;
 select is(
   (select count(*) from public.host_applications where id in ('a5000000-0000-4000-8000-000000000003', 'a5000000-0000-4000-8000-000000000004') and status = 'pending')
@@ -247,7 +286,14 @@ select throws_ok($$ select public.moderate_content('event', 'e6000000-0000-4000-
   '22023', null, 'T-MOD-08: unknown action refused');
 select throws_ok($$ select public.moderate_content('profile', 'e6000000-0000-4000-8000-000000000004', 'hide', 'x') $$,
   '22023', null, 'T-MOD-08: unknown target refused');
+-- M4-02 (P021): NULL must not slip past NOT IN (a NULL target used to fall into the comment branch)
+select throws_ok($$ select public.moderate_content(null, 'c6000000-0000-4000-8000-000000000004', 'hide', 'x') $$,
+  '22023', null, 'T-MOD-08: NULL target refused (M4-02)');
+select throws_ok($$ select public.moderate_content('event', 'e6000000-0000-4000-8000-000000000004', null, 'x') $$,
+  '22023', null, 'T-MOD-08: NULL action refused (M4-02)');
 reset role;
+select is((select moderation::text from public.comments where id = 'c6000000-0000-4000-8000-000000000004'), 'visible',
+  'T-MOD-08: the comment targeted with a NULL target is unchanged (M4-02)');
 select is((select moderation::text from public.events where id = 'e6000000-0000-4000-8000-000000000001')
           || '|' || (select moderation::text from public.comments where id = 'c6000000-0000-4000-8000-000000000001'),
   'removed|hidden', 'T-MOD-08: final states: event removed, comment hidden');
@@ -274,6 +320,22 @@ select throws_ok($$ select public.moderate_content('event', 'e6000000-0000-4000-
   'P0002', 'Content not available', 'T-SEC-07: another university''s moderator cannot moderate UNCC content');
 select throws_ok($$ select public.moderate_content('event', 'e6000000-0000-4000-8000-0000000000ff', 'hide', 'x') $$,
   'P0002', 'Content not available', 'T-SEC-07: non-existent content gives the identical error');
+select throws_ok($$ select public.moderate_content('comment', 'c6000000-0000-4000-8000-000000000004', 'hide', 'x') $$,
+  'P0002', 'Content not available', 'T-SEC-07: another university''s moderator cannot moderate a UNCC comment');
+reset role;
+select pg_temp.act_as('f0000000-0000-4000-8000-000000000004');
+set local role authenticated;
+select throws_ok($$ select public.moderate_content('comment', 'c6000000-0000-4000-8000-000000000002', 'hide', 'x') $$,
+  '42501', null, 'T-SEC-07: a moderator cannot moderate their own comment (D-048)');
+select throws_ok($$ select public.moderate_content('comment', 'c6000000-0000-4000-8000-000000000003', 'hide', 'x') $$,
+  '42501', null, 'T-SEC-07: a moderator cannot moderate an admin''s comment (D-048)');
+reset role;
+select pg_temp.act_as('f0000000-0000-4000-8000-000000000008');
+set local role authenticated;
+select throws_ok($$ select public.moderate_content('event', 'e6000000-0000-4000-8000-000000000004', 'hide', 'x') $$,
+  'P0002', 'Content not available', 'T-SEC-07: an unverified moderator cannot moderate an event');
+select throws_ok($$ select public.moderate_content('comment', 'c6000000-0000-4000-8000-000000000004', 'hide', 'x') $$,
+  'P0002', 'Content not available', 'T-SEC-07: an unverified moderator cannot moderate a comment');
 reset role;
 select pg_temp.act_as('f0000000-0000-4000-8000-000000000007');
 set local role authenticated;
@@ -288,6 +350,9 @@ reset role;
 select is((select count(*) from public.events where id in ('e6000000-0000-4000-8000-000000000002',
              'e6000000-0000-4000-8000-000000000003', 'e6000000-0000-4000-8000-000000000004') and moderation = 'visible'),
   3::bigint, 'T-SEC-07: none of those events changed');
+select is((select count(*) from public.comments where id in ('c6000000-0000-4000-8000-000000000002',
+             'c6000000-0000-4000-8000-000000000003', 'c6000000-0000-4000-8000-000000000004') and moderation = 'visible'),
+  3::bigint, 'T-SEC-07: none of those comments changed');
 select pg_temp.act_as('f0000000-0000-4000-8000-000000000006');
 set local role authenticated;
 select lives_ok($$ select public.moderate_content('event', 'e6000000-0000-4000-8000-000000000002', 'hide', 'Admin review') $$,

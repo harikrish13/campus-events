@@ -1,5 +1,35 @@
 # Iteration Log
 
+## Migration-4 review fixes — 4 Dec 2026 (P021 ChatGPT review → P022 Claude Code disposition → Hari: 1A 2A)
+
+**Trigger:** ChatGPT's static review of migration 4 (P021, "approve with fixes"): M4-01 locks before authorization, M4-02 NULL target, M4-03 re-check `can_write()` after the lock, M4-04 race test; 7 missing tests.
+
+### Reproduced before accepting (as in P016)
+- **M4-02:** as an authorized moderator, `moderate_content(NULL, <comment>, 'hide', …)` **hid the comment** and wrote an audit row (NULL `NOT IN` → NULL → no error; the `else` branch is the comment branch). NULL action: no change, but the wrong error (55000, not 22023).
+- **M4-01:** a student with no role calling `approve_host_application` on a row locked by another session **waited** (2.5 s, then a lock-timeout error) while a non-existent id failed at once (~0.5 s) — a timing/existence side channel. Real, but Low: needs the exact id plus a concurrent lock, and reveals only existence.
+
+### Disposition (D-051) — where Claude Code disagreed with Hari's preliminary view
+- Severity of M4-01 lowered to Low (fixed anyway, cheap).
+- The "forced audit failure rolls back" test was built instead of deferred: a temporary `CHECK (false) NOT VALID` on `audit_log` inside the rolled-back pgTAP transaction. Hari: "your approach is better than my deferral, log that".
+- Added a regression test for M4-03, which otherwise would have shipped untested.
+
+### Built
+- **Migration 5** `20261204173224_m4_review_fixes.sql`: authorization predicates inside the `FOR UPDATE` query (so unauthorized callers never lock or wait), explicit NULL checks, `can_write()` re-checked after the lock; post-lock role checks kept.
+- **SQL** (+15, host_moderation 69): reject by self/student/suspended/unverified; comment moderation across universities, own comment, admin's comment; unverified moderator; NULL target/action; forced audit failure.
+- **Concurrency:** `moderation-races.mjs` (T-CON-05/06/07, D-052); D-049 guards moved to the shared `local-db.mjs`; `approve-race.mjs` refactored onto it (still 7/7).
+
+### Evidence
+- **Red:** SQL `Tests=324, FAIL` — 5 fails, all from M4-02 (#48–50 NULL cases; #65 and #69 because the NULL-target call really hid comment C4 and wrote a 7th audit row). Concurrency 14/19: T-CON-07a (lock timeout after ~1.9 s) and T-CON-07b (the moderator suspended while waiting **approved**: `approved|1|1`). T-CON-05/06 passed before the fix — the locking was already correct, as the reviewer said.
+- *Not red-first:* 10 of the 15 SQL additions describe behaviour that was already correct (regression coverage). The audit-rollback test was **mutation-checked** instead: an approve function that swallows audit errors (local DB only) fails exactly #21–22; restored by `db reset`.
+- **Green:** `db reset` → SQL **324/324**; concurrency **7/7 + 19/19**; Vitest **68/68** (T-DEP-03 checks one more migration file); Playwright **16/16** (production build); lint ✓; typecheck ✓; `db:types` no diff.
+
+### AI mistakes caught (Claude Code)
+1. The first T-CON-06 lock-wait query used a search string with quotes (`'restore'`) → SQL syntax error in the test harness, not in the product. Changed to match the reason text; no assertion changed.
+
+## Docs fact check — 4 Dec 2026 (P023, planning chat drafts → Claude Code)
+
+The planning chat (Claude, claude.ai) drafted `README.md`, `docs/test-plan.md` and `ai-context/model-selection.md`. Claude Code checked them against the repo and **corrected 5 planning-chat claims**: (1) README said every deferred feature has locked-down tables — only follows and reports exist; (2) README said quotas were proven by T-CON-04 — quotas aren't built, T-CON-04 is approvals; (3) README linked a non-existent `screenshots/INDEX.md`; (4) the test plan listed "URL builders" unit tests that don't exist; (5) model-selection said D-015/D-025/D-040 have a recorded reason — the decision log says Hari gave none. Commit e7d921d.
+
 ## Host applications + moderation actions — 4 Dec 2026 (P020, Claude Code → Hari: plan OK)
 
 **Trigger:** P020 plan approved: 1A removed is final (D-047), Proposal 2 no self/admin-content moderation (D-048), test IDs T-SEC-07 broadened / T-MOD-08 / T-CON-04 and a two-psql race script with safety conditions (D-049). Mid-task, Hari: don't paper over E2E failures with retries or timeouts; run E2E against a production build (D-050).
