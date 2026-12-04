@@ -86,6 +86,8 @@ Rows = RLS policy; columns = what `authenticated` is granted (architecture §4.3
 
 **Built and tested (P020):** `approve_host_application`, `reject_host_application`, `moderate_content` — checklist items above verified by `host_moderation_test.sql`, T-SEC-09/13 and T-CON-04.
 
+**Read function (P025, D-060):** `public.list_events(...)` is deliberately **SECURITY INVOKER** (`search_path = ''`, EXECUTE for authenticated only), so it can never return a row RLS would hide; T-ISO-03 proves it (and fails if it is switched to SECURITY DEFINER).
+
 **Callable RPCs** (in `public`): `approve_host_application`, `reject_host_application`, `moderate_content`, `restore_content`, `set_moderator`, `suspend_user`, `unsuspend_user`, `consume_extract_quota`.
 - [ ] `SECURITY DEFINER` + `SET search_path = ''`; all names schema-qualified
 - [ ] First lines: `can_write()`, role check per matrix, university check, self-action check

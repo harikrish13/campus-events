@@ -1,5 +1,35 @@
 # Iteration Log
 
+## Feed, explore, event detail, likes/saves, moderator actions — 4 Dec 2026 (P025, Claude Code → Hari: 1A–4A with conditions)
+
+**Trigger:** P025 plan approved: D-060 (`list_events` SECURITY INVOKER, search_path pinned; T-ISO-03 must prove no campus-only rows for another university), D-061 (no new likes/saves on cancelled events; D-024 still holds), D-062 (saved E2E sessions under a git-ignored path + a check that fails if any is tracked), D-063 (T-SOC-04, T-UI-03). Same message: D-058/D-059 approved (quota scope documented in architecture §4.4); T-CON-04 lock-wait check now polls (shared helper, so T-CON-05/06/07 and T-MOD-04 too).
+
+### What was built
+- **Migration 7** `20261204192233_feed_likes_search.sql`: `events.like_count` + AFTER INSERT/DELETE trigger on `event_likes` (no new grants → not writable); BEFORE INSERT triggers refusing likes/saves on cancelled events (CP007); `public.list_events(...)` — SECURITY INVOKER, `search_path = ''`, published + visible + not ended, keyword (`\ % _` escaped, ≤ 100 chars) on title/description, category, date range, keyset after (starts_at, id), limit 1–50.
+- **App:** Home feed (cards with flyer or category placeholder, verified host, Eastern time, visibility, Like/Save without counts, "Load more" via a read-only Server Action), /explore (GET filters, "No events match" + Clear filters), /events/[id] (banners for cancelled / hidden, directions links, Join online, like count, Edit for the host, Hide/Remove/Restore dialogs with a required reason for moderators of that university and admins), /saved (Upcoming, then Past events). Navigation per ui-design §3: bottom tab bar on mobile, top bar with role links on desktop.
+- **Expired-session fix (T-UI-03):** the proxy no longer redirects Server Action POSTs; every write action starts with `requireUser()`, which redirects to `/login?next=<the page>` (same-origin referer only, via `safeNextPath`).
+- **E2E infrastructure (D-062):** `tests/e2e/global-setup.ts` signs in the seed moderator and admin once; sessions in git-ignored `tests/e2e/.auth/`; `tests/unit/repo-hygiene.test.ts` (runs in CI) fails if `.gitignore` lacks the path or any `.auth/` file is tracked.
+
+### Evidence
+- **Red first:** SQL — feed suite stopped (`list_events` missing) and security_test stopped at the new T-SEC-09 check; Vitest — 3 suites failed (modules missing); E2E — feed test failed (no feed), T-UI-03 failed (stayed on /host/apply), the rest of the serial feed spec skipped. *Not red-first:* the hygiene test (the `.gitignore` line was added first) — mutation-checked instead: removing the line fails 2 tests, force-adding a session file fails the third; both undone, nothing staged.
+- **Green:** `db reset` → SQL **464/464**; Vitest **106/106**; Playwright **26/26** twice; concurrency **7/7 + 19/19 + 4/4**; lint ✓; typecheck ✓.
+- **Mutation checks** (local DB, `db reset` after each): `list_events` as SECURITY DEFINER → the D-060 check **and the behavioural T-ISO-03 checks** fail (another university's user gets campus-only rows); like-count trigger disabled → 4 T-SOC-04 fails; cancelled-event triggers disabled → both D-061 tests fail.
+
+### Changes to existing tests (not loosened)
+- **T-AUTH-04:** the "Welcome, <name>" home placeholder became the feed. Now asserts the feed heading **and** that /profile shows the new user's name and email (the matrix row always said "home placeholder until the feed exists").
+- **host-moderation "My events":** scoped to `main` (the Profile shortcut), because the desktop nav now has a "My events" link too.
+
+### Investigated
+- One full E2E run had 2 failures: the scoped-locator issue above, and a publish POST in the events spec that was still pending after 5 s. The trace showed each page load prefetching 5 dynamic, per-user pages through the new nav links (two rounds, ~0.6–1 s each server-side) right before the POST. The events spec alone passed (publish test 12 s). **Fix:** `prefetch={false}` on the nav links (clicks navigate normally; no speculative renders of user-specific pages). Afterwards 26/26 twice. The hypothesis is supported by those two runs, **not proven**.
+
+### Known limitations / not tested
+- Keyword search is a substring match (no ranking, no stemming).
+- Saved shows events the user may still see; a saved event that became invisible simply disappears (FR-36), with no "no longer available" note.
+- The like count updates after the page re-renders (no optimistic counter).
+- Explore date filters use whole days in America/New_York (UNC Charlotte); a second university with another time zone would need the user's zone here.
+- Moderator controls exist only on the event page (no queue, D-041); comment moderation comes with comments.
+- Saved E2E sessions are reused for the whole run; a run longer than the access-token lifetime (1 h locally) would need a refresh.
+
 ## Events: create / edit / cancel, flyers, word filter, quotas — 4 Dec 2026 (P024, Claude Code → Hari: plan OK, 3A–7A)
 
 **Trigger:** P024 plan approved with D-053 (`@types/leaflet`), D-054 (no event burst), D-055 (2 storage-policy helpers), D-056 (T-MOD-02 in SQL), D-057 (cancelled events can't be edited). Leaflet + react-leaflet pre-approved.

@@ -49,6 +49,14 @@ export async function updateSession(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl;
 
+  // Server Action POSTs are not redirected here: a redirect answer to the action request
+  // breaks the client ("This page couldn't load"). The action itself sends a signed-out
+  // user to /login?next=… (requireUser, T-UI-03), and the database refuses the write.
+  const isServerAction = request.method === "POST" && request.headers.has("next-action");
+
+  if (isServerAction) {
+    return response;
+  }
   if (!isPublicPath(pathname)) {
     if (!user) {
       const url = new URL("/login", request.url);

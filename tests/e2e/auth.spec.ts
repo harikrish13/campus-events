@@ -48,8 +48,13 @@ test("T-AUTH-04: signup → confirmation email → verify → signed-in home", a
 
   await page.goto(await confirmLinkFor(email, /confirm/i));
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { name: "Welcome, Priya E2E" })).toBeVisible();
+  // P025: the home placeholder ("Welcome, <name>") became the feed. Same strength: signed in
+  // on the feed, and the session belongs to this new user at UNC Charlotte.
+  await expect(page.getByRole("heading", { level: 1, name: "Upcoming events" })).toBeVisible();
   await expect(page.getByRole("main").getByText("UNC Charlotte")).toBeVisible(); // footer also names UNCC (P020)
+  await page.goto("/profile");
+  await expect(page.getByRole("main").getByText("Priya E2E")).toBeVisible();
+  await expect(page.getByRole("main").getByText(email)).toBeVisible();
 });
 
 test("T-AUTH-01 (UI): gmail.com gets the friendly message while typing and on submit; no email sent", async ({ page }) => {

@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { SEED_MODERATOR, signInSeedAccountViaReset, signUpAndConfirm } from "./helpers/auth";
+import { signUpAndConfirm } from "./helpers/auth";
 import { testEmail } from "./helpers/mailpit";
+import { seedPage } from "./helpers/sessions";
 
 // P020 — host application + moderator decision (FR-06/07/08, US-14, US-18; ui-design §3, §4.5, §4.6, §6).
 // LOCAL stack only. The seed moderator signs in through the reset flow (Mailpit) with a
@@ -22,9 +23,7 @@ async function apply(
 }
 
 async function moderatorPage(browser: Browser): Promise<Page> {
-  const page = await (await browser.newContext()).newPage();
-  await signInSeedAccountViaReset(page, SEED_MODERATOR);
-  return page;
+  return seedPage(browser, "moderator"); // session saved once by global-setup.ts (D-062)
 }
 
 function applicationCard(page: Page, orgName: string) {
@@ -37,7 +36,7 @@ test("US-14 + US-18: student applies → moderator approves → student becomes 
 
   await page.goto("/profile");
   await expect(page.getByRole("link", { name: "Become a host" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "My events" })).toHaveCount(0);
+  await expect(page.getByRole("main").getByRole("link", { name: "My events" })).toHaveCount(0);
 
   await apply(page, orgName);
   await expect(page.getByRole("main").getByRole("status")).toContainText("Pending");
@@ -51,7 +50,7 @@ test("US-14 + US-18: student applies → moderator approves → student becomes 
   await expect(applicationCard(mod, orgName)).toHaveCount(0);
 
   await page.goto("/profile");
-  await expect(page.getByRole("link", { name: "My events" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "My events" })).toBeVisible(); // Profile shortcut (the desktop nav has one too, P025)
   await expect(page.getByRole("link", { name: "Become a host" })).toHaveCount(0);
   await page.goto("/host/apply");
   await expect(page.getByRole("main").getByRole("status")).toContainText("Approved");

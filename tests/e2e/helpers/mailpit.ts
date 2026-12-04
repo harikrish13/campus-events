@@ -5,9 +5,12 @@ const MAILPIT = "http://127.0.0.1:54324/api/v1";
 
 type MailpitSummary = { ID: string; Subject: string; Created: string; To: { Address: string }[] };
 
-/** Unique local-stack test address on an approved domain (cleared by `supabase db reset`). */
-export function testEmail(tag: string): string {
-  return `e2e-${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@charlotte.edu`;
+/**
+ * Unique local-stack test address on an approved domain (cleared by `supabase db reset`).
+ * `riverside-state.example` is the fictional second university mapped in seed.sql (D-029).
+ */
+export function testEmail(tag: string, domain: "charlotte.edu" | "riverside-state.example" = "charlotte.edu"): string {
+  return `e2e-${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@${domain}`;
 }
 
 /** Messages Mailpit has received for an address (newest first). */

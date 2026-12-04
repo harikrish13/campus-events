@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getCurrentUser } from "@/features/auth/queries";
+import { requireUser } from "@/features/auth/require-user";
 import { createClient } from "@/lib/supabase/server";
 import { eventFormSchema, type EventFormValues } from "@/schemas/event";
 import { EVENT_MESSAGES, eventErrorMessage } from "./errors";
@@ -82,8 +82,7 @@ async function parse(fd: FormData) {
 
 /** FR-09 / US-06: create an event (host role and university are enforced by the database). */
 export async function createEvent(_prev: EventFormState, formData: FormData): Promise<EventFormState> {
-  const user = await getCurrentUser();
-  if (!user) return { error: EVENT_MESSAGES.generic };
+  const user = await requireUser();
   const p = await parse(formData);
   if (!p.data) return p.state;
 
@@ -102,9 +101,9 @@ export async function createEvent(_prev: EventFormState, formData: FormData): Pr
 
 /** FR-11 / US-07: edit one of the caller's own events (RLS: owner only; D-057: not cancelled). */
 export async function updateEvent(_prev: EventFormState, formData: FormData): Promise<EventFormState> {
-  const user = await getCurrentUser();
+  const user = await requireUser();
   const id = z.uuid().safeParse(formData.get("id"));
-  if (!user || !id.success) return { error: EVENT_MESSAGES.notAvailable };
+  if (!id.success) return { error: EVENT_MESSAGES.notAvailable };
   const p = await parse(formData);
   if (!p.data) return p.state;
 
@@ -129,6 +128,7 @@ export async function updateEvent(_prev: EventFormState, formData: FormData): Pr
 
 /** FR-11: cancel (status → cancelled; the database refuses re-publishing and later edits). */
 export async function cancelEvent(_prev: EventFormState, formData: FormData): Promise<EventFormState> {
+  await requireUser();
   const id = z.uuid().safeParse(formData.get("id"));
   if (!id.success) return { error: EVENT_MESSAGES.notAvailable };
   const supabase = await createClient();

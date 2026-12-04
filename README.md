@@ -21,11 +21,11 @@ Campus events are scattered across club Instagram pages, email lists and flyers.
 | Sign up with a **verified university email** only (UNC Charlotte: `charlotte.edu`, `uncc.edu`); university assigned from the email domain | ✅ Built |
 | **Host applications** reviewed by moderators before anyone can post | ✅ Built (P020) |
 | Create, edit, cancel events — in-person, online or hybrid; **campus-only** or **open to all universities**; map pin, private flyer images | ✅ Built (P024) |
-| Home feed, search, category filters, event detail with **"Get directions"** (Google/Apple Maps) | TODO |
+| Home feed, search, category filters, event detail with **"Get directions"** (Google/Apple Maps) | ✅ Built (P025) |
 | Q&A comments with one-level **host replies**, a database-enforced **word filter** and posting limits | TODO |
-| Like and save events | TODO |
+| Like and save events | ✅ Built (P025) |
 | **AI flyer autofill** — upload a flyer, the form fills itself; host must review before publishing | TODO |
-| Moderators hide / remove / restore content; every action audited | TODO (DB function built in P020) |
+| Moderators hide / remove / restore content; every action audited | ✅ Events (P025, on the event page); comments with the comments feature |
 
 ### Deferred on purpose (D-041)
 Follows and Following tab, share button, report button and reports queue, duplicate-event detection, admin page, Happening Now map, notifications, AI comment moderation. The follows and reports tables exist but are closed at the database (no user INSERT); the other deferred items were not built. **Reason:** with a fixed deadline, a secure, tested core was worth more than breadth.

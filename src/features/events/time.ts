@@ -41,6 +41,29 @@ export function utcToZonedParts(iso: string, timeZone: string): { date: string; 
   return { date: `${p.y}-${pad(p.m)}-${pad(p.d)}`, time: `${pad(p.h)}:${pad(p.mi)}` };
 }
 
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * FR-15 date filter in local days: from 00:00 of `fromDate` to 00:00 after `toDate`
+ * (exclusive), as UTC ISO strings. Empty input = open end; inverted or malformed → null.
+ */
+export function dateRangeToUtc(
+  fromDate: string,
+  toDate: string,
+  timeZone: string,
+): { from: string | null; to: string | null } | null {
+  if ((fromDate && !DATE.test(fromDate)) || (toDate && !DATE.test(toDate))) return null;
+  if (fromDate && toDate && toDate < fromDate) return null;
+  const from = fromDate ? zonedTimeToUtc(fromDate, "00:00", timeZone).toISOString() : null;
+  let to: string | null = null;
+  if (toDate) {
+    const [y, m, d] = toDate.split("-").map(Number);
+    const next = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+    to = zonedTimeToUtc(next, "00:00", timeZone).toISOString();
+  }
+  return { from, to };
+}
+
 /** "Fri 4 Dec · 2:00 PM – 4:00 PM" (the end date is added when it differs). */
 export function formatEventWhen(startIso: string, endIso: string, timeZone: string): string {
   const day = new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "short", day: "numeric", month: "short" });

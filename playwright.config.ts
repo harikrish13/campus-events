@@ -6,6 +6,8 @@ const baseURL = "http://localhost:3000";
 
 export default defineConfig({
   testDir: "tests/e2e",
+  // D-062: signs in the seed moderator + admin once; sessions saved under git-ignored tests/e2e/.auth/.
+  globalSetup: "./tests/e2e/global-setup.ts",
   forbidOnly: !!process.env.CI,
   retries: 0, // no retries: a flaky test is a finding, not something to hide (P020)
   // P024 (D-058, approved by Hari): 2 workers, not the default 4 (half the cores).

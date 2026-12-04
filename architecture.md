@@ -78,7 +78,7 @@ audit_log (append-only, university-scoped), quota_limits, quota_usage, burst_usa
 | `user_roles` | PK (user_id, role), role (`host`/`moderator`/`admin`), university_id, granted_by | No direct writes. `admin` rows only from seed/SQL (D-026) |
 | `host_applications` | id, user_id, org_name, org_role, description, proof_url, status, decided_by, decision_reason | Partial unique index: one `pending` per user. Users may INSERT only; no UPDATE |
 | `categories` | id, name | Seeded: Academic, Career, Tech, Arts, Sports, Social, Workshop, Other |
-| `events` | id, host_id, university_id, title, description, category_id, starts_at, ends_at, event_type, lat, lng, room_note, meeting_url, visibility, status (`published`/`cancelled`), moderation (`visible`/`hidden`/`removed`), flyer_path, dedupe_key, created_at | Host may update only editable columns (§4.3). Unique index on `dedupe_key` where `status = 'published'`. **Planned (P1, FR-20):** `like_count` column maintained by a trigger on `event_likes`, readable wherever the event is (so counts inherit `can_view_event`) |
+| `events` | id, host_id, university_id, title, description, category_id, starts_at, ends_at, event_type, lat, lng, room_note, meeting_url, visibility, status (`published`/`cancelled`), moderation (`visible`/`hidden`/`removed`), flyer_path, dedupe_key, created_at | Host may update only editable columns (§4.3). Unique index on `dedupe_key` where `status = 'published'`. **`like_count` (built P025, migration 7):** maintained by a trigger on `event_likes`, no INSERT/UPDATE grant, readable wherever the event is (counts inherit `can_view_event`; T-SOC-04) |
 | `comments` | id, event_id, author_id, **parent_comment_id** (nullable), body, is_host_reply, moderation, created_at | Questions have no parent; replies point to a top-level question on the same event and may be written only by that event's host (D-023) |
 | `event_likes` / `event_saves` | PK (user_id, event_id) | PK prevents duplicates |
 | `host_follows` | PK (follower_id, host_id) | **Planned (P1, FR-21, D-034):** `host_id` must hold the `host` role — enforced in the follows migration (a role check readable by the policy, e.g. a `private` helper), with SQL tests. Migration 1 accepts any profile |
@@ -206,6 +206,8 @@ Host uploads image → /api/flyer/extract (Route Handler, Node runtime)
 ### 4.8 Rendering and caching
 - Routes under `(app)/` set `dynamic = 'force-dynamic'`; no data caching around user-specific queries.
 - Public routes: `/login`, `/signup`, `/verify`, `/reset` and the `/auth/confirm` email-link handler only. `src/proxy.ts` sends signed-out users to `/login?next=<path>` and unverified users to `/verify`; `(app)/layout.tsx` checks again.
+- **Server Actions (P025, T-UI-03):** the proxy does not redirect Server Action POSTs (a redirect answer breaks the client); every write action starts with `requireUser()`, which redirects a signed-out user to `/login?next=<the page>` (same-origin referer only). RLS still refuses the write.
+- **Feed and search (P025, D-060):** `public.list_events(...)` — SECURITY INVOKER with `search_path = ''`, so RLS decides the rows; it only narrows to published, visible, not-ended events, keyset-paged by (starts_at, id). Nav links use `prefetch={false}` (dynamic, per-user pages).
 
 ### 4.9 Where each rule is enforced (ARCH-08)
 | Rule | Zod (UX) | Database enforcement |

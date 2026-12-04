@@ -209,14 +209,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "category_id": number,"created_at": string,"dedupe_key": string | null,"description": string,"ends_at": string,"event_type": Database["public"]['Enums']["event_type"],"flyer_path": string | null,"host_id": string,"id": string,"lat": number | null,"lng": number | null,"meeting_url": string | null,"moderation": Database["public"]['Enums']["moderation_state"],"room_note": string | null,"starts_at": string,"status": Database["public"]['Enums']["event_status"],"title": string,"university_id": string,"visibility": Database["public"]['Enums']["event_visibility"]
+                    "category_id": number,"created_at": string,"dedupe_key": string | null,"description": string,"ends_at": string,"event_type": Database["public"]['Enums']["event_type"],"flyer_path": string | null,"host_id": string,"id": string,"lat": number | null,"like_count": number,"lng": number | null,"meeting_url": string | null,"moderation": Database["public"]['Enums']["moderation_state"],"room_note": string | null,"starts_at": string,"status": Database["public"]['Enums']["event_status"],"title": string,"university_id": string,"visibility": Database["public"]['Enums']["event_visibility"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "category_id": number,"created_at"?: string,"dedupe_key"?: string | null,"description"?: string,"ends_at": string,"event_type": Database["public"]['Enums']["event_type"],"flyer_path"?: string | null,"host_id"?: string,"id"?: string,"lat"?: number | null,"lng"?: number | null,"meeting_url"?: string | null,"moderation"?: Database["public"]['Enums']["moderation_state"],"room_note"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["event_status"],"title": string,"university_id"?: string,"visibility": Database["public"]['Enums']["event_visibility"]
+                    "category_id": number,"created_at"?: string,"dedupe_key"?: string | null,"description"?: string,"ends_at": string,"event_type": Database["public"]['Enums']["event_type"],"flyer_path"?: string | null,"host_id"?: string,"id"?: string,"lat"?: number | null,"like_count"?: number,"lng"?: number | null,"meeting_url"?: string | null,"moderation"?: Database["public"]['Enums']["moderation_state"],"room_note"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["event_status"],"title": string,"university_id"?: string,"visibility": Database["public"]['Enums']["event_visibility"]
                   }
                   Update: {
-                    "category_id"?: number,"created_at"?: string,"dedupe_key"?: string | null,"description"?: string,"ends_at"?: string,"event_type"?: Database["public"]['Enums']["event_type"],"flyer_path"?: string | null,"host_id"?: string,"id"?: string,"lat"?: number | null,"lng"?: number | null,"meeting_url"?: string | null,"moderation"?: Database["public"]['Enums']["moderation_state"],"room_note"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["event_status"],"title"?: string,"university_id"?: string,"visibility"?: Database["public"]['Enums']["event_visibility"]
+                    "category_id"?: number,"created_at"?: string,"dedupe_key"?: string | null,"description"?: string,"ends_at"?: string,"event_type"?: Database["public"]['Enums']["event_type"],"flyer_path"?: string | null,"host_id"?: string,"id"?: string,"lat"?: number | null,"like_count"?: number,"lng"?: number | null,"meeting_url"?: string | null,"moderation"?: Database["public"]['Enums']["moderation_state"],"room_note"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["event_status"],"title"?: string,"university_id"?: string,"visibility"?: Database["public"]['Enums']["event_visibility"]
                   }
                   Relationships: [
                     {
@@ -443,6 +443,35 @@ isOneToOne: false
 "is_allowed_domain":
 { Args: { "p_domain": string }; Returns: boolean
                            },
+"list_events":
+{ Args: { "p_after_id"?: string,"p_after_starts"?: string,"p_category"?: number,"p_from"?: string,"p_limit"?: number,"p_q"?: string,"p_to"?: string }; Returns: {
+              "category_id": number,
+"created_at": string,
+"dedupe_key": string | null,
+"description": string,
+"ends_at": string,
+"event_type": Database["public"]['Enums']["event_type"],
+"flyer_path": string | null,
+"host_id": string,
+"id": string,
+"lat": number | null,
+"like_count": number,
+"lng": number | null,
+"meeting_url": string | null,
+"moderation": Database["public"]['Enums']["moderation_state"],
+"room_note": string | null,
+"starts_at": string,
+"status": Database["public"]['Enums']["event_status"],
+"title": string,
+"university_id": string,
+"visibility": Database["public"]['Enums']["event_visibility"]
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "events"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "moderate_content":
 { Args: { "p_action": string,"p_id": string,"p_reason": string,"p_target": string }; Returns: undefined
                            },

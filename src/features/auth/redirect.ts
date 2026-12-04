@@ -29,3 +29,21 @@ export function safeNextPath(next: unknown, fallback = "/"): string {
   if (isPublicPath(url.pathname)) return fallback;
   return url.pathname + url.search + url.hash;
 }
+
+/**
+ * T-UI-03: where to send a user whose session is gone when a form is submitted. Returns
+ * /login?next=<page> only for a same-origin `referer` (the page the form was on) that
+ * safeNextPath accepts; otherwise plain /login.
+ */
+export function loginUrlForReturn(referer: string | null, host: string | null): string {
+  if (!referer || !host) return "/login";
+  let url: URL;
+  try {
+    url = new URL(referer);
+  } catch {
+    return "/login";
+  }
+  if (url.host !== host) return "/login";
+  const next = safeNextPath(url.pathname + url.search, "");
+  return next ? `/login?next=${encodeURIComponent(next)}` : "/login";
+}

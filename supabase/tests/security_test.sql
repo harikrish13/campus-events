@@ -5,7 +5,7 @@
 -- reference data installed by migration 1 (UNC Charlotte, its domains, categories).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(65);
+select plan(66);
 
 create function pg_temp.new_user(p_id uuid, p_email text)
 returns void language sql as $$
@@ -141,6 +141,11 @@ select is(
    where has_function_privilege('authenticated', f.sig::regprocedure, 'execute')
       or has_function_privilege('anon', f.sig::regprocedure, 'execute')),
   0::bigint, 'T-SEC-09: event trigger functions, the word filter and consume_quota are not executable by API roles (P024)');
+select is(
+  (select count(*) from unnest(array['private.event_likes_count()', 'private.likes_saves_not_cancelled()']) f(sig)
+   where has_function_privilege('authenticated', f.sig::regprocedure, 'execute')
+      or has_function_privilege('anon', f.sig::regprocedure, 'execute')),
+  0::bigint, 'T-SEC-09: like-count and cancelled-event trigger functions are not executable by API roles (P025)');
 select is(
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'private' and has_function_privilege('anon', p.oid, 'execute')),
@@ -337,8 +342,9 @@ select set_eq(
      where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute') $$,
   array['is_allowed_domain(text)',
         'approve_host_application(uuid)', 'reject_host_application(uuid,text)',
-        'moderate_content(text,uuid,text,text)'],
-  'T-SEC-13: authenticated can execute exactly these functions in public: is_allowed_domain (P019), approve/reject_host_application, moderate_content (P020)');
+        'moderate_content(text,uuid,text,text)',
+        'list_events(text,smallint,timestamp with time zone,timestamp with time zone,timestamp with time zone,uuid,integer)'],
+  'T-SEC-13: authenticated can execute exactly these functions in public: is_allowed_domain (P019), approve/reject_host_application, moderate_content (P020), list_events (P025, D-060)');
 
 -- M1-05: a function created later by the migration role must not inherit PUBLIC execute.
 create function public.t_sec_13_probe() returns integer language sql as 'select 1';

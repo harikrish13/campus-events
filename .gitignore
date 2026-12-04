@@ -16,6 +16,8 @@
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+# Playwright saved sessions hold real (local) session tokens — never commit (D-062; checked by tests/unit/repo-hygiene.test.ts)
+tests/e2e/.auth/
 
 # next.js
 /.next/

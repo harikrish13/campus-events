@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { requireUser } from "@/features/auth/require-user";
 import { createClient } from "@/lib/supabase/server";
 import { hostApplicationSchema, rejectReasonSchema } from "@/schemas/host-application";
 import { hostDecisionErrorMessage, HOST_MESSAGES } from "./errors";
@@ -25,6 +26,7 @@ const text = (fd: FormData, k: string) => {
 
 /** FR-06: submit a host application (status is forced to pending by the database). */
 export async function submitApplication(_prev: HostFormState, formData: FormData): Promise<HostFormState> {
+  await requireUser();
   const values = {
     orgName: text(formData, "orgName"),
     orgRole: text(formData, "orgRole"),
@@ -51,6 +53,7 @@ export async function submitApplication(_prev: HostFormState, formData: FormData
 
 /** FR-07/08: approve. The RPC re-checks everything; the UI only hides the button. */
 export async function approveApplication(_prev: HostFormState, formData: FormData): Promise<HostFormState> {
+  await requireUser();
   const id = z.uuid().safeParse(text(formData, "id"));
   if (!id.success) return { error: HOST_MESSAGES.notAvailable };
   const supabase = await createClient();
@@ -62,6 +65,7 @@ export async function approveApplication(_prev: HostFormState, formData: FormDat
 
 /** FR-07: reject with a required reason (shown to the applicant). */
 export async function rejectApplication(_prev: HostFormState, formData: FormData): Promise<HostFormState> {
+  await requireUser();
   const id = z.uuid().safeParse(text(formData, "id"));
   if (!id.success) return { error: HOST_MESSAGES.notAvailable };
   const reason = rejectReasonSchema.safeParse(text(formData, "reason"));
