@@ -1,6 +1,6 @@
 # Requirements Specification
 
-**Version 1.2** (30 Nov 2026) — v1.1 revised after review P005; v1.2 after architecture review P008 and Hari's decisions P011. Changes listed in `ai-context/iteration-log.md`. IDs are preserved; new requirements are appended.
+**Version 1.2** (30 Nov 2026) — v1.1 revised after review P005; v1.2 after architecture review P008 and Hari's decisions P011. Changes listed in `ai-context/iteration-log.md`. IDs are preserved; new requirements are appended. *3 Dec: §4 known limitations extended (D-042). Release scope was cut on 3 Dec (D-041, see `project-plan.md` §3); the priorities below are unchanged.*
 
 Priorities: **P0** must-have · **P1** should-have · **P2** stretch (built only after P0 and P1 pass testing). Every requirement maps to user stories (`user-stories.md`) and tests (`traceability-matrix.md`).
 
@@ -127,3 +127,6 @@ Extraction fields (the evaluation schema): **title, date, start time, end time, 
 - The AI provider's own data retention is outside the app's control.
 - Abandoned flyer uploads (form never submitted) are not cleaned up automatically in this release.
 - An account that hosts events cannot be deleted: events keep a reference to their host (composite foreign key, no cascade), so removing such a user needs a manual database procedure (D-034).
+- A comment that has any report (pending, dismissed or actioned) cannot be deleted, by its author or indirectly (deleting the question it replies to). The database returns a foreign-key error; the UI must show the neutral message **"This comment can't be deleted right now"** and never the raw error (D-035, D-042). Authors also cannot delete their hidden or removed comments (moderation evidence).
+- For the same reason, deleting a user account fails while any of that user's comments has a report; it needs a manual database procedure (D-042).
+- Required-text checks reject text made only of whitespace using the database's `[[:space:]]` class (spaces, tabs, line breaks). Some Unicode spaces (e.g. non-breaking or zero-width spaces) may not be caught (D-042).

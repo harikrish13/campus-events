@@ -5,6 +5,13 @@
 -- the migration; Riverside State is fictional and uses a reserved, never-real
 -- domain (RFC 2606 `.example`, D-029).
 --
+-- DEMO IDENTITIES (M1-08, D-036). UNC Charlotte demo accounts use the reserved
+-- alias `charlotte-demo.example`, mapped to UNC Charlotte HERE ONLY — never in a
+-- migration (T-DEP-03 checks this). Nobody can receive mail on a `.example`
+-- domain, so password recovery / OTP / magic links for demo accounts are dead
+-- ends for everyone; no demo account may use a real `@charlotte.edu` /
+-- `@uncc.edu` mailbox, whose owner could recover it.
+--
 -- NO PASSWORDS (D-030). Demo accounts are pre-verified but cannot sign in until
 -- a password is set: locally via the forgot-password flow (email lands in
 -- Mailpit) or the Auth admin API from a local shell; for the deployed demo via
@@ -27,6 +34,10 @@ values ('Riverside State University', 'riverside-state', 'America/New_York',
 insert into public.university_domains (domain, university_id)
 select 'riverside-state.example', id from public.universities where slug = 'riverside-state';
 
+-- Demo-only alias for UNC Charlotte (seed only — see header).
+insert into public.university_domains (domain, university_id)
+select 'charlotte-demo.example', id from public.universities where slug = 'unc-charlotte';
+
 -- -----------------------------------------------------------------------------
 -- Demo accounts: one pre-verified account per role (UNCC) + two Riverside State
 -- -----------------------------------------------------------------------------
@@ -41,10 +52,10 @@ select '00000000-0000-0000-0000-000000000000', u.id, 'authenticated', 'authentic
        jsonb_build_object('display_name', u.display_name),
        now(), now()
 from (values
-  ('00000000-0000-4000-a000-000000000001'::uuid, 'cp-demo-student@charlotte.edu',             'Priya (demo student)'),
-  ('00000000-0000-4000-a000-000000000002'::uuid, 'cp-demo-host@charlotte.edu',                'Marcus (demo host)'),
-  ('00000000-0000-4000-a000-000000000003'::uuid, 'cp-demo-moderator@charlotte.edu',           'Dr. Ruiz (demo moderator)'),
-  ('00000000-0000-4000-a000-000000000004'::uuid, 'cp-demo-admin@charlotte.edu',               'Sam (demo admin)'),
+  ('00000000-0000-4000-a000-000000000001'::uuid, 'cp-demo-student@charlotte-demo.example',    'Priya (demo student)'),
+  ('00000000-0000-4000-a000-000000000002'::uuid, 'cp-demo-host@charlotte-demo.example',       'Marcus (demo host)'),
+  ('00000000-0000-4000-a000-000000000003'::uuid, 'cp-demo-moderator@charlotte-demo.example',  'Dr. Ruiz (demo moderator)'),
+  ('00000000-0000-4000-a000-000000000004'::uuid, 'cp-demo-admin@charlotte-demo.example',      'Sam (demo admin)'),
   ('00000000-0000-4000-a000-000000000005'::uuid, 'cp-demo-student@riverside-state.example',   'Jordan (demo visitor)'),
   ('00000000-0000-4000-a000-000000000006'::uuid, 'cp-demo-host@riverside-state.example',      'Riverside Robotics (demo host)')
 ) as u(id, email, display_name);

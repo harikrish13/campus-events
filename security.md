@@ -72,10 +72,10 @@ Rows = RLS policy; columns = what `authenticated` is granted (architecture §4.3
 | user_roles | own; moderators of same university; admins | RPC only | — | RPC only |
 | host_applications | own; moderators of same university; admins | own, status forced `pending` | RPC only | — |
 | events | `can_view_event(id)` | host role + own university + `host_id = auth.uid()` | owner; editable columns only | — (cancel instead) |
-| comments | `can_view_event(event_id)` and (visible, or own, or moderator) | `can_view_event`; reply rules by trigger | own, `body` only | own |
+| comments | `can_view_event(event_id)` and (visible, or own, or moderator) | `can_view_event`; reply rules by trigger (`parent_comment_id` not insertable until then) | own, `body` only | own and visible; not if it has any report (D-035, D-042) |
 | event_likes / event_saves | own rows; counts via `can_view_event` | own + `can_view_event` | — | own |
-| host_follows | own | own | — | own |
-| reports | own; moderators of the target's university; admins | own + target visible to reporter | RPC only | — |
+| host_follows | own | **closed until the follows feature** (D-041); then own + target holds host role (D-034) | — | own |
+| reports | own **while the target is still visible to the reporter** (M1-03); moderators of the target's university; admins | **closed until the reports feature** (D-041); then own + target visible to reporter | RPC only | — |
 | audit_log | moderators of `university_id`; admins | functions only | — | — |
 | quota_limits, quota_usage, burst_usage, blocked_terms | — (functions only) | — | — | — |
 | storage.objects (`flyers`) | owner, or referenced by an event passing `can_view_event` | host, own folder | — | owner, and not referenced by an event |
@@ -150,6 +150,7 @@ Before submission: secret scan of the full Git history (e.g. `gitleaks detect`) 
   - No privileges for `anon` on app tables: check `information_schema.role_table_grants` where `table_schema = 'public' and grantee = 'anon'` → no rows
   - `flyers` bucket is private; its policies match §4
   - Confirm email ON; redirect allow-list set; custom SMTP working (NFR-15)
+  - Every seeded demo account and every moderator/admin uses a reserved `.example` address (no recoverable real mailbox): `select u.email from auth.users u where u.email not like '%.example' and (u.id::text like '00000000-0000-4000-a000-%' or exists (select 1 from public.user_roles r where r.user_id = u.id and r.role in ('moderator','admin')));` → no rows (M1-08, D-036; T-DEP-03 checks the files)
   - Secret scan clean
 
 Supabase-managed schemas (`auth`, `storage` internals) aren't changed to satisfy checks; only our own triggers and storage policies are added.

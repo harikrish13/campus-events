@@ -97,7 +97,7 @@ Times are `timestamptz` (UTC); the UI formats them in `universities.timezone`.
 - `BEFORE INSERT OR UPDATE OF email ON auth.users` trigger: lowercase the domain and look it up in `university_domains` (exact match).
   - Insert with no match → `RAISE EXCEPTION` → signup fails, even via direct Auth API.
   - Email update to a domain of a different (or no) university → exception → change blocked.
-- `AFTER INSERT` trigger creates `profiles` (with matched `university_id`) and an empty `account_status` row.
+- `AFTER INSERT` trigger creates `profiles` (with matched `university_id`) and an empty `account_status` row. Display name comes from signup metadata (trimmed of all leading/trailing whitespace, ≤ 50 chars); if it is missing or whitespace-only the trigger uses a neutral alias `Member-` + the first 6 hex chars of the user id — **never** the email local part (M1-09, D-037). The signup form requires a display name (ui-design §4.1).
 - Confirm email is ON (no session until verified); helpers also check `email_confirmed_at`.
 - No email-change UI. Auth abuse controls (rate limits, redirect allow-list, non-enumerating messages) are Supabase Auth settings — see `security.md` §6.
 
@@ -107,9 +107,9 @@ All are `SECURITY DEFINER`, `STABLE`, `SET search_path = ''`, with fully qualifi
 | Function | Definition |
 |---|---|
 | `private.is_active_member()` | caller has a profile **and** a confirmed email **and** that email's domain still maps to the profile's university (re-validation, FR-03, D-032) |
-| `private.is_suspended()` | `account_status.suspended_at IS NOT NULL` for the caller |
+| `private.is_suspended()` | **fails closed** (M1-06): TRUE unless the caller has an `account_status` row with `suspended_at IS NULL` — a missing row counts as suspended |
 | `private.can_write()` | `is_active_member() AND NOT is_suspended()` |
-| `private.has_role(r, uni)` | caller holds role `r` for university `uni`, or holds `admin` |
+| `private.has_role(r, uni)` | caller holds role `r` for university `uni`, or holds `admin`. Role-**or**-admin, caller only (documented by `COMMENT ON FUNCTION`); exact-role / target-user checks get their own helpers with the privileged RPCs (D-040) |
 | `private.can_view_event(e)` | see below |
 
 ```sql
@@ -133,16 +133,17 @@ Supabase grants broad table privileges to `anon` and `authenticated` by default.
 | Table | `authenticated` may INSERT columns | may UPDATE columns | DELETE |
 |---|---|---|---|
 | events | all user-supplied fields (host_id/university_id forced by trigger; moderation/status defaulted) | title, description, category_id, starts_at, ends_at, event_type, lat, lng, room_note, meeting_url, visibility, flyer_path, status (only → `cancelled`, enforced by CHECK in trigger) | none |
-| comments | event_id, parent_comment_id, body | **body only** | own (RLS) |
+| comments | event_id, body (`parent_comment_id` **only once the comments migration adds the reply trigger**, M1-01/M1-04) | **body only** | own **and visible** (RLS; hidden/removed comments stay, D-042); a comment with any report can't be deleted (`reports.comment_id ON DELETE RESTRICT`, D-035) |
 | profiles | — | display_name | none |
 | host_applications | org_name, org_role, description, proof_url | none | none |
-| reports | event_id, comment_id, reason | none | none |
-| event_likes / event_saves / host_follows | key columns | none | own (RLS) |
+| reports | **none until the reports feature** (deferred, D-041); then event_id, comment_id, reason | none | none |
+| event_likes / event_saves | key columns | none | own (RLS) |
+| host_follows | **none until the follows feature** (deferred, D-041; resolves M1-02 for now); then host_id + host-role check (D-034) | none | own (RLS) |
 | everything else | none | none | none |
 
 `anon` gets nothing on any app table. Ownership, university, moderation, `is_host_reply`, timestamps and statuses can change **only** inside privileged functions (which run as the table owner). No session/transaction settings are used for authorization.
 
-**Owner and university columns (D-032):** instead of a forcing trigger, `host_id` / `author_id` / `reporter_id` / `user_id` / `follower_id` default to `auth.uid()` and `events.university_id` defaults to `private.current_university()`; `authenticated` has **no INSERT privilege** on those columns, so a client cannot supply them. The RLS `WITH CHECK` still repeats `owner = auth.uid()` (defence in depth). Migration 1 also revokes Supabase's default privileges for future tables, sequences and functions in `public`, so anything added later starts closed.
+**Owner and university columns (D-032):** instead of a forcing trigger, `host_id` / `author_id` / `reporter_id` / `user_id` / `follower_id` default to `auth.uid()` and `events.university_id` defaults to `private.current_university()`; `authenticated` has **no INSERT privilege** on those columns, so a client cannot supply them. The RLS `WITH CHECK` still repeats `owner = auth.uid()` (defence in depth). Migration 1 also revokes Supabase's default privileges for future tables, sequences and functions in `public`, so anything added later starts closed. Migration 2 additionally revokes PostgreSQL's built-in **EXECUTE-to-PUBLIC** default for functions created by `postgres` in any schema (M1-05); every privileged function still revokes/grants explicitly. T-SEC-13 checks the **effective** privileges (incl. PUBLIC) against this table.
 
 ### 4.4 Writes and invariants
 - **Write gate:** every INSERT/UPDATE/DELETE RLS policy includes `private.can_write()` — deletes too (D-024: suspended = strictly read-only).
@@ -203,9 +204,10 @@ Host uploads image → /api/flyer/extract (Route Handler, Node runtime)
 | Rule | Zod (UX) | Database enforcement |
 |---|---|---|
 | Text lengths (title 120, description 2000, comment 500, room note 200, org name/role 200, host-application description 2000, report reason 500, display name 50 — D-032, D-034) | ✓ | `CHECK (char_length(...) <= n)` |
+| Required text not blank (title, comment, display name, org name/role, application description, report reason) | ✓ | `CHECK (col ~ '[^[:space:]]')` — rejects tab/newline-only text too (M1-12); some Unicode spaces not covered (requirements §4) |
 | `https://` links (meeting URL, proof URL) | ✓ | `CHECK (col ~ '^https://')` |
 | Enum values (event_type, visibility, status, moderation, report status) | ✓ | Postgres enum types |
-| End after start | ✓ | `CHECK (ends_at > starts_at)` |
+| End after start; finite times | ✓ | `CHECK (ends_at > starts_at)` + `CHECK (isfinite(starts_at) AND isfinite(ends_at))` (M1-10) |
 | Type-specific fields (pin for in-person/hybrid, URL for online/hybrid) | ✓ | `CHECK` on event_type |
 | Pin inside event area | ✓ | trigger compares to `universities.event_area` |
 | Category, parent comment, report targets exist | ✓ | foreign keys |
@@ -251,7 +253,7 @@ tests/unit/ tests/e2e/
 |---|---|---|
 | Supabase | CLI in Docker | Supabase Free project |
 | Email | Mailpit | Custom SMTP (NFR-15 gate) |
-| Data | `seed.sql` | Same synthetic seed + pre-verified demo accounts |
+| Data | `seed.sql` | Same synthetic seed + pre-verified demo accounts on `charlotte-demo.example` / `riverside-state.example` — reserved domains mapped in `seed.sql` only, so no mailbox can recover them; passwords only via `scripts/reset-demo.ts` (D-030, D-036) |
 | Secrets | `.env.local` (git-ignored) | Vercel env vars |
 
 Remote migrations (`supabase db push`) and deploys run only with Hari's approval.

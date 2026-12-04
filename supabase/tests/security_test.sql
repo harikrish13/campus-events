@@ -1,10 +1,11 @@
 -- supabase/tests/security_test.sql
 -- Column privileges, function/schema exposure, private data placement, RLS coverage.
--- Test IDs: T-SEC-02, T-SEC-09, T-SEC-11 (docs/traceability-matrix.md)
--- Runs in one transaction and rolls back; builds its own fixtures (no seed dependency).
+-- Test IDs: T-SEC-02, T-SEC-04, T-SEC-09, T-SEC-11, T-SEC-12, T-SEC-13 (docs/traceability-matrix.md)
+-- Runs in one transaction and rolls back. Independent of seed.sql; requires the
+-- reference data installed by migration 1 (UNC Charlotte, its domains, categories).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(63);
 
 create function pg_temp.new_user(p_id uuid, p_email text)
 returns void language sql as $$
@@ -178,6 +179,177 @@ select is(
 select is(
   (select count(*) from pg_tables where schemaname = 'public' and not rowsecurity),
   0::bigint, 'T-SEC-11: every table in public has RLS enabled');
+
+-- ===========================================================================
+-- T-SEC-04  Comment author can change the body only
+-- ===========================================================================
+-- Fixture (as postgres): S1's comment on H1's event.
+insert into public.comments (id, event_id, author_id, body)
+values ('c1000000-0000-4000-8000-000000000001', 'e2000000-0000-4000-8000-000000000001',
+        'c0000000-0000-4000-8000-000000000003', 'Original question');
+
+select pg_temp.act_as('c0000000-0000-4000-8000-000000000003');
+set local role authenticated;
+select throws_ok($$ update public.comments set author_id = 'c0000000-0000-4000-8000-000000000004'
+                    where id = 'c1000000-0000-4000-8000-000000000001' $$,
+  '42501', null, 'T-SEC-04: author cannot update author_id');
+select throws_ok($$ update public.comments set event_id = 'e2000000-0000-4000-8000-000000000002'
+                    where id = 'c1000000-0000-4000-8000-000000000001' $$,
+  '42501', null, 'T-SEC-04: author cannot update event_id');
+select throws_ok($$ update public.comments set moderation = 'visible'
+                    where id = 'c1000000-0000-4000-8000-000000000001' $$,
+  '42501', null, 'T-SEC-04: author cannot update moderation');
+select throws_ok($$ update public.comments set created_at = now() - interval '1 year'
+                    where id = 'c1000000-0000-4000-8000-000000000001' $$,
+  '42501', null, 'T-SEC-04: author cannot update created_at');
+select throws_ok($$ update public.comments set is_host_reply = true
+                    where id = 'c1000000-0000-4000-8000-000000000001' $$,
+  '42501', null, 'T-SEC-04: author cannot update is_host_reply');
+select throws_ok($$ update public.comments set parent_comment_id = null
+                    where id = 'c1000000-0000-4000-8000-000000000001' $$,
+  '42501', null, 'T-SEC-04: author cannot update parent_comment_id');
+select lives_ok($$ update public.comments set body = 'Edited question'
+                   where id = 'c1000000-0000-4000-8000-000000000001' $$,
+  'T-SEC-04 (control): author can update the body');
+
+-- ===========================================================================
+-- T-SEC-12  Protected columns cannot be supplied on INSERT; deferred features closed
+-- ===========================================================================
+select throws_ok($$ insert into public.host_applications (org_name, org_role, description, proof_url, status)
+                    values ('Club', 'Lead', 'Desc', 'https://club.example', 'approved') $$,
+  '42501', null, 'T-SEC-12: applicant cannot supply application status');
+select throws_ok($$ insert into public.host_applications (org_name, org_role, description, proof_url, user_id)
+                    values ('Club', 'Lead', 'Desc', 'https://club.example', 'c0000000-0000-4000-8000-000000000004') $$,
+  '42501', null, 'T-SEC-12: applicant cannot supply user_id');
+select throws_ok($$ insert into public.host_applications (org_name, org_role, description, proof_url, decided_by)
+                    values ('Club', 'Lead', 'Desc', 'https://club.example', 'c0000000-0000-4000-8000-000000000005') $$,
+  '42501', null, 'T-SEC-12: applicant cannot supply decided_by');
+select throws_ok($$ insert into public.comments (event_id, body, author_id)
+                    values ('e2000000-0000-4000-8000-000000000001', 'x', 'c0000000-0000-4000-8000-000000000004') $$,
+  '42501', null, 'T-SEC-12: commenter cannot supply author_id');
+select throws_ok($$ insert into public.comments (event_id, body, is_host_reply)
+                    values ('e2000000-0000-4000-8000-000000000001', 'x', true) $$,
+  '42501', null, 'T-SEC-12: commenter cannot supply is_host_reply');
+select throws_ok($$ insert into public.comments (event_id, body, moderation)
+                    values ('e2000000-0000-4000-8000-000000000001', 'x', 'visible') $$,
+  '42501', null, 'T-SEC-12: commenter cannot supply moderation');
+-- M1-01 / M1-04: no parent_comment_id until the comments migration adds the reply trigger.
+select throws_ok($$ insert into public.comments (event_id, body, parent_comment_id)
+                    values ('e2000000-0000-4000-8000-000000000001', 'x', 'c1000000-0000-4000-8000-000000000001') $$,
+  '42501', null, 'T-SEC-12: commenter cannot supply parent_comment_id (until the reply trigger exists)');
+select throws_ok($$ insert into public.event_likes (event_id, user_id)
+                    values ('e2000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000004') $$,
+  '42501', null, 'T-SEC-12: cannot supply user_id on a like');
+select throws_ok($$ insert into public.event_saves (event_id, user_id)
+                    values ('e2000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000004') $$,
+  '42501', null, 'T-SEC-12: cannot supply user_id on a save');
+-- D-041 scope cut: reports and follows are closed at the database until their feature migrations.
+select throws_ok($$ insert into public.reports (event_id, reason)
+                    values ('e2000000-0000-4000-8000-000000000001', 'spam') $$,
+  '42501', null, 'T-SEC-12: reports cannot be inserted (feature deferred)');
+select throws_ok($$ insert into public.host_follows (host_id) values ('c0000000-0000-4000-8000-000000000001') $$,
+  '42501', null, 'T-SEC-12: follows cannot be inserted (feature deferred; resolves M1-02)');
+select throws_ok($$ insert into public.account_status (user_id) values ('c0000000-0000-4000-8000-000000000003') $$,
+  '42501', null, 'T-SEC-12: account_status cannot be inserted');
+select throws_ok($$ update public.account_status set suspended_at = null
+                    where user_id = 'c0000000-0000-4000-8000-000000000003' $$,
+  '42501', null, 'T-SEC-12: account_status cannot be updated');
+select throws_ok($$ delete from public.account_status where user_id = 'c0000000-0000-4000-8000-000000000003' $$,
+  '42501', null, 'T-SEC-12: account_status cannot be deleted');
+select lives_ok($$ insert into public.host_applications (org_name, org_role, description, proof_url)
+                   values ('Club', 'Lead', 'Desc', 'https://club.example') $$,
+  'T-SEC-12 (control): applicant can insert the user-supplied columns');
+select lives_ok($$ insert into public.comments (event_id, body)
+                   values ('e2000000-0000-4000-8000-000000000001', 'A plain question') $$,
+  'T-SEC-12 (control): commenter can insert event_id + body');
+reset role;
+
+-- ===========================================================================
+-- T-SEC-13  Effective privileges (incl. those inherited through PUBLIC) equal the
+--           architecture §4.3 allow-list exactly; function defaults exclude PUBLIC
+-- ===========================================================================
+select set_eq(
+  $$ select c.relname || ':' || p.priv
+     from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname = 'public'
+     cross join unnest(array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) as p(priv)
+     where c.relkind in ('r', 'p', 'v', 'm') and has_table_privilege('authenticated', c.oid, p.priv) $$,
+  array['universities:SELECT','university_domains:SELECT','categories:SELECT','profiles:SELECT',
+        'account_status:SELECT','user_roles:SELECT','audit_log:SELECT','host_applications:SELECT',
+        'events:SELECT','comments:SELECT','event_likes:SELECT','event_saves:SELECT',
+        'host_follows:SELECT','reports:SELECT',
+        'comments:DELETE','event_likes:DELETE','event_saves:DELETE','host_follows:DELETE'],
+  'T-SEC-13: authenticated table-level privileges equal the allow-list exactly');
+select set_eq(
+  $$ select c.relname || '.' || a.attname || ':' || p.priv
+     from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname = 'public'
+     join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+     cross join unnest(array['SELECT','INSERT','UPDATE','REFERENCES']) as p(priv)
+     where c.relkind in ('r', 'p', 'v', 'm')
+       and has_column_privilege('authenticated', c.oid, a.attnum, p.priv)
+       and not has_table_privilege('authenticated', c.oid, p.priv) $$,
+  array['profiles.display_name:UPDATE',
+        'host_applications.org_name:INSERT','host_applications.org_role:INSERT',
+        'host_applications.description:INSERT','host_applications.proof_url:INSERT',
+        'events.title:INSERT','events.description:INSERT','events.category_id:INSERT','events.starts_at:INSERT',
+        'events.ends_at:INSERT','events.event_type:INSERT','events.lat:INSERT','events.lng:INSERT',
+        'events.room_note:INSERT','events.meeting_url:INSERT','events.visibility:INSERT','events.flyer_path:INSERT',
+        'events.title:UPDATE','events.description:UPDATE','events.category_id:UPDATE','events.starts_at:UPDATE',
+        'events.ends_at:UPDATE','events.event_type:UPDATE','events.lat:UPDATE','events.lng:UPDATE',
+        'events.room_note:UPDATE','events.meeting_url:UPDATE','events.visibility:UPDATE','events.flyer_path:UPDATE',
+        'events.status:UPDATE',
+        'comments.event_id:INSERT','comments.body:INSERT','comments.body:UPDATE',
+        'event_likes.event_id:INSERT','event_saves.event_id:INSERT'],
+  'T-SEC-13: authenticated column-level privileges equal the allow-list exactly');
+select is(
+  (select count(*)
+   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname = 'public'
+   join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+   cross join unnest(array['SELECT','INSERT','UPDATE','REFERENCES']) as p(priv)
+   where c.relkind in ('r', 'p', 'v', 'm')
+     and (has_column_privilege('anon', c.oid, a.attnum, p.priv)
+          or has_table_privilege('anon', c.oid, p.priv)
+          or has_table_privilege('anon', c.oid, 'DELETE')
+          or has_table_privilege('anon', c.oid, 'TRUNCATE'))),
+  0::bigint, 'T-SEC-13: anon has no effective table or column privilege in public (incl. via PUBLIC)');
+select set_eq(
+  $$ select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'private' and has_function_privilege('authenticated', p.oid, 'execute') $$,
+  array['is_active_member','is_suspended','can_write','has_role','current_university','can_view_event'],
+  'T-SEC-13: authenticated can execute exactly the 6 private policy helpers');
+select is(
+  (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')),
+  0::bigint, 'T-SEC-13: authenticated can execute no function in public');
+
+-- M1-05: a function created later by the migration role must not inherit PUBLIC execute.
+create function public.t_sec_13_probe() returns integer language sql as 'select 1';
+create function private.t_sec_13_probe() returns integer language sql as 'select 1';
+select is(has_function_privilege('anon', 'public.t_sec_13_probe()', 'execute'), false,
+  'T-SEC-13: a new public function is not executable by anon by default');
+select is(has_function_privilege('authenticated', 'public.t_sec_13_probe()', 'execute'), false,
+  'T-SEC-13: a new public function is not executable by authenticated by default');
+select is(has_function_privilege('anon', 'private.t_sec_13_probe()', 'execute'), false,
+  'T-SEC-13: a new private function is not executable by anon by default');
+select is(has_function_privilege('authenticated', 'private.t_sec_13_probe()', 'execute'), false,
+  'T-SEC-13: a new private function is not executable by authenticated by default');
+
+-- ===========================================================================
+-- T-SEC-09 (extended)  API roles can't create objects; app objects owned by postgres
+-- ===========================================================================
+select is(
+  (select count(*) from unnest(array['anon','authenticated']) r(role)
+   cross join unnest(array['public','private']) s(schema)
+   where has_schema_privilege(r.role, s.schema, 'create')),
+  0::bigint, 'T-SEC-09: anon/authenticated have no CREATE on schemas public or private');
+select is(
+  (select count(*) from (
+     select c.relowner as owner from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname in ('public', 'private') and c.relkind in ('r', 'p', 'v', 'm', 'S')
+     union all
+     select p.proowner from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname in ('public', 'private')
+   ) o where o.owner <> 'postgres'::regrole),
+  0::bigint, 'T-SEC-09: every table, sequence and function in public/private is owned by postgres');
 
 select * from finish();
 rollback;

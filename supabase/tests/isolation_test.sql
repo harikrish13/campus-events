@@ -1,10 +1,13 @@
 -- supabase/tests/isolation_test.sql
 -- Cross-university visibility (FR-36) and the verified-member requirement (ARCH-01).
--- Test IDs: T-ISO-01, T-ISO-02, T-SEC-01 (docs/traceability-matrix.md)
--- Runs in one transaction and rolls back; builds its own fixtures (no seed dependency).
+-- Test IDs: T-ISO-01, T-ISO-02, T-ISO-04, T-ISO-07, T-ISO-09, T-SEC-01 (docs/traceability-matrix.md)
+-- Runs in one transaction and rolls back. Independent of seed.sql; requires the
+-- reference data installed by migration 1 (UNC Charlotte, its domains, categories).
+-- Reports are inserted as postgres: the reports feature is deferred (D-041) and
+-- authenticated has no INSERT privilege on reports.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(60);
 
 create function pg_temp.new_user(p_id uuid, p_email text, p_confirmed boolean default true)
 returns void language sql as $$
@@ -140,6 +143,198 @@ select pg_temp.act_as('b0000000-0000-4000-8000-000000000005');
 set local role authenticated;
 select is((select count(*) from public.events where id = 'e1000000-0000-4000-8000-000000000004'), 1::bigint,
   'T-SEC-01 (control): after verifying, the host sees their own event');
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- More fixtures (T-ISO-02 uniform errors, T-ISO-04, T-ISO-07, T-ISO-09)
+-- ---------------------------------------------------------------------------
+select pg_temp.new_user('b0000000-0000-4000-8000-000000000006', 't-iso-tsmod@test-state.example');      -- OM  Test State moderator
+select pg_temp.new_user('b0000000-0000-4000-8000-000000000007', 't-iso-admin@test-state.example');      -- AD  admin (Test State)
+select pg_temp.new_user('b0000000-0000-4000-8000-000000000008', 't-iso-unvmod@charlotte.edu', false);   -- MU  unverified UNCC moderator
+select pg_temp.new_user('b0000000-0000-4000-8000-000000000009', 't-iso-tshost@test-state.example');     -- OH  Test State host
+
+insert into public.user_roles (user_id, role, university_id)
+select x.uid, x.role::public.app_role, u.id
+from (values ('b0000000-0000-4000-8000-000000000006'::uuid, 'moderator', 'test-state'),
+             ('b0000000-0000-4000-8000-000000000007'::uuid, 'admin',     'test-state'),
+             ('b0000000-0000-4000-8000-000000000008'::uuid, 'moderator', 'unc-charlotte'),
+             ('b0000000-0000-4000-8000-000000000009'::uuid, 'host',      'test-state')) as x(uid, role, slug)
+join public.universities u on u.slug = x.slug;
+
+insert into public.events (id, host_id, university_id, title, category_id, starts_at, ends_at,
+                           event_type, lat, lng, visibility, status, moderation)
+select x.id, x.host, p.university_id, x.title, (select id from public.categories where name = 'Tech'),
+       now() + interval '1 day', now() + interval '1 day 2 hours', 'in_person', u.center_lat, u.center_lng,
+       x.vis::public.event_visibility, x.st::public.event_status, x.mod::public.moderation_state
+from (values
+  ('e1000000-0000-4000-8000-000000000005'::uuid, 'b0000000-0000-4000-8000-000000000001'::uuid,
+   'UNCC open talk (will become campus-only)', 'open', 'published', 'visible'),     -- E_FLIP
+  ('e1000000-0000-4000-8000-000000000006'::uuid, 'b0000000-0000-4000-8000-000000000001'::uuid,
+   'UNCC cancelled event', 'campus_only', 'cancelled', 'visible'),                  -- E_CANC
+  ('e1000000-0000-4000-8000-000000000007'::uuid, 'b0000000-0000-4000-8000-000000000009'::uuid,
+   'Test State hidden event', 'open', 'published', 'hidden'),                       -- E_TS_HIDDEN
+  ('e1000000-0000-4000-8000-000000000008'::uuid, 'b0000000-0000-4000-8000-000000000009'::uuid,
+   'Test State open event', 'open', 'published', 'visible')                         -- E_TS_OPEN
+) as x(id, host, title, vis, st, mod)
+join public.profiles p on p.id = x.host
+join public.universities u on u.id = p.university_id;
+
+-- O1's activity on E_FLIP while it is still open; S1 also reports it.
+insert into public.comments (id, event_id, author_id, body, moderation) values
+  ('c2000000-0000-4000-8000-000000000001', 'e1000000-0000-4000-8000-000000000005', 'b0000000-0000-4000-8000-000000000003', 'Visitor question', 'visible'),
+  ('c2000000-0000-4000-8000-000000000002', 'e1000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000002', 'Hidden UNCC comment', 'hidden'),
+  ('c2000000-0000-4000-8000-000000000003', 'e1000000-0000-4000-8000-000000000008', 'b0000000-0000-4000-8000-000000000003', 'Hidden Test State comment', 'hidden');
+insert into public.event_likes (user_id, event_id) values ('b0000000-0000-4000-8000-000000000003', 'e1000000-0000-4000-8000-000000000005');
+insert into public.event_saves (user_id, event_id) values ('b0000000-0000-4000-8000-000000000003', 'e1000000-0000-4000-8000-000000000005');
+insert into public.reports (id, reporter_id, event_id, reason) values
+  ('f1000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000003', 'e1000000-0000-4000-8000-000000000005', 'visitor report'),
+  ('f1000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002', 'e1000000-0000-4000-8000-000000000005', 'student report'),
+  ('f1000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000002', 'e1000000-0000-4000-8000-000000000002', 'campus-only report');
+insert into public.host_applications (user_id, org_name, org_role, description, proof_url)
+values ('b0000000-0000-4000-8000-000000000002', 'UNCC Club', 'Lead', 'Pending application', 'https://club.example');
+insert into public.audit_log (actor_id, university_id, action, target_table, target_id)
+select 'b0000000-0000-4000-8000-000000000004', id, 'test_action', 'events', 'x' from public.universities where slug = 'unc-charlotte';
+
+-- ===========================================================================
+-- T-ISO-02 (extended)  M1-04: an invisible event and a non-existent one give the SAME error
+-- ===========================================================================
+-- E_UNV (campus-only UNCC) is invisible to O1; ...-0000000000ff does not exist.
+select pg_temp.act_as('b0000000-0000-4000-8000-000000000003');
+set local role authenticated;
+select throws_ok($$ insert into public.event_likes (event_id) values ('e1000000-0000-4000-8000-000000000004') $$,
+  '42501', 'new row violates row-level security policy for table "event_likes"',
+  'T-ISO-02: like on an invisible event is rejected by RLS');
+select throws_ok($$ insert into public.event_likes (event_id) values ('e1000000-0000-4000-8000-0000000000ff') $$,
+  '42501', 'new row violates row-level security policy for table "event_likes"',
+  'T-ISO-02: like on a non-existent event gives the identical error');
+select throws_ok($$ insert into public.event_saves (event_id) values ('e1000000-0000-4000-8000-000000000004') $$,
+  '42501', 'new row violates row-level security policy for table "event_saves"',
+  'T-ISO-02: save on an invisible event is rejected by RLS');
+select throws_ok($$ insert into public.event_saves (event_id) values ('e1000000-0000-4000-8000-0000000000ff') $$,
+  '42501', 'new row violates row-level security policy for table "event_saves"',
+  'T-ISO-02: save on a non-existent event gives the identical error');
+select throws_ok($$ insert into public.comments (event_id, body) values ('e1000000-0000-4000-8000-000000000004', 'hi') $$,
+  '42501', 'new row violates row-level security policy for table "comments"',
+  'T-ISO-02: comment on an invisible event is rejected by RLS');
+select throws_ok($$ insert into public.comments (event_id, body) values ('e1000000-0000-4000-8000-0000000000ff', 'hi') $$,
+  '42501', 'new row violates row-level security policy for table "comments"',
+  'T-ISO-02: comment on a non-existent event gives the identical error');
+select throws_ok($$ insert into public.reports (event_id, reason) values ('e1000000-0000-4000-8000-000000000004', 'x') $$,
+  '42501', 'permission denied for table reports',
+  'T-ISO-02: report on an invisible event is rejected (reports closed, D-041)');
+select throws_ok($$ insert into public.reports (event_id, reason) values ('e1000000-0000-4000-8000-0000000000ff', 'x') $$,
+  '42501', 'permission denied for table reports',
+  'T-ISO-02: report on a non-existent event gives the identical error');
+
+-- ===========================================================================
+-- T-ISO-04  Open → campus-only removes the other-university user's access everywhere (M1-03)
+-- ===========================================================================
+select is((select count(*) from public.events where id = 'e1000000-0000-4000-8000-000000000005'), 1::bigint,
+  'T-ISO-04 (before): visitor sees the open event');
+select is((select count(*) from public.comments where event_id = 'e1000000-0000-4000-8000-000000000005'), 1::bigint,
+  'T-ISO-04 (before): visitor sees their comment');
+select is((select count(*) from public.event_likes where event_id = 'e1000000-0000-4000-8000-000000000005'), 1::bigint,
+  'T-ISO-04 (before): visitor sees their like');
+select is((select count(*) from public.event_saves where event_id = 'e1000000-0000-4000-8000-000000000005'), 1::bigint,
+  'T-ISO-04 (before): visitor sees their save');
+select is((select count(*) from public.reports where id = 'f1000000-0000-4000-8000-000000000001'), 1::bigint,
+  'T-ISO-04 (before): visitor sees their report');
+reset role;
+
+update public.events set visibility = 'campus_only' where id = 'e1000000-0000-4000-8000-000000000005';
+
+select pg_temp.act_as('b0000000-0000-4000-8000-000000000003');
+set local role authenticated;
+select is((select count(*) from public.events where id = 'e1000000-0000-4000-8000-000000000005'), 0::bigint,
+  'T-ISO-04: after the change the visitor cannot read the event');
+select is((select count(*) from public.comments where event_id = 'e1000000-0000-4000-8000-000000000005'), 0::bigint,
+  'T-ISO-04: ...nor its comments (even their own)');
+select is((select count(*) from public.event_likes where event_id = 'e1000000-0000-4000-8000-000000000005'), 0::bigint,
+  'T-ISO-04: ...nor their like');
+select is((select count(*) from public.event_saves where event_id = 'e1000000-0000-4000-8000-000000000005'), 0::bigint,
+  'T-ISO-04: ...nor their save (Saved list)');
+select is((select count(*) from public.reports where id = 'f1000000-0000-4000-8000-000000000001'), 0::bigint,
+  'T-ISO-04: ...nor their report receipt (FR-36 lists reports)');
+reset role;
+
+select pg_temp.act_as('b0000000-0000-4000-8000-000000000002');
+set local role authenticated;
+select is((select count(*) from public.events where id = 'e1000000-0000-4000-8000-000000000005'), 1::bigint,
+  'T-ISO-04 (control): UNCC student still sees the now campus-only event');
+select is((select count(*) from public.reports where id = 'f1000000-0000-4000-8000-000000000002'), 1::bigint,
+  'T-ISO-04 (control): UNCC student still sees their own report');
+reset role;
+
+-- ===========================================================================
+-- T-ISO-07  Host sees own cancelled event; moderator sees OWN university's hidden content only
+-- ===========================================================================
+select pg_temp.act_as('b0000000-0000-4000-8000-000000000001');
+set local role authenticated;
+select is((select count(*) from public.events where id = 'e1000000-0000-4000-8000-000000000006'), 1::bigint,
+  'T-ISO-07: host sees their own cancelled event');
+reset role;
+
+select pg_temp.act_as('b0000000-0000-4000-8000-000000000004');
+set local role authenticated;
+select is((select count(*) from public.comments where id = 'c2000000-0000-4000-8000-000000000002'), 1::bigint,
+  'T-ISO-07: UNCC moderator sees a hidden comment on a UNCC event');
+select is((select count(*) from public.events where id = 'e1000000-0000-4000-8000-000000000007'), 0::bigint,
+  'T-ISO-07: UNCC moderator does not see another university''s hidden event');
+select is((select count(*) from public.comments where id = 'c2000000-0000-4000-8000-000000000003'), 0::bigint,
+  'T-ISO-07: UNCC moderator does not see a hidden comment on another university''s event');
+reset role;
+
+-- ===========================================================================
+-- T-ISO-09  Other-university moderator: no UNCC privileged data. Admin: global. Unverified moderator: nothing
+-- ===========================================================================
+select pg_temp.act_as('b0000000-0000-4000-8000-000000000006');
+set local role authenticated;
+select is((select count(*) from public.account_status where user_id = 'b0000000-0000-4000-8000-000000000002'), 0::bigint,
+  'T-ISO-09: other-university moderator cannot read a UNCC user''s account_status');
+select is((select count(*) from public.host_applications where user_id = 'b0000000-0000-4000-8000-000000000002'), 0::bigint,
+  'T-ISO-09: ...nor UNCC host applications');
+select is((select count(*) from public.audit_log), 0::bigint,
+  'T-ISO-09: ...nor UNCC audit records');
+select is((select count(*) from public.reports), 0::bigint,
+  'T-ISO-09: ...nor reports on UNCC content');
+select is((select count(*) from public.comments where id = 'c2000000-0000-4000-8000-000000000002'), 0::bigint,
+  'T-ISO-09: ...nor hidden UNCC comments');
+select is((select count(*) from public.events where id = 'e1000000-0000-4000-8000-000000000003'), 0::bigint,
+  'T-ISO-09: ...nor hidden UNCC events');
+select is((select count(*) from public.events where id = 'e1000000-0000-4000-8000-000000000007'), 1::bigint,
+  'T-ISO-09 (control): the moderator sees their own university''s hidden event');
+reset role;
+
+select pg_temp.act_as('b0000000-0000-4000-8000-000000000007');
+set local role authenticated;
+select is((select count(*) from public.account_status where user_id = 'b0000000-0000-4000-8000-000000000002'), 1::bigint,
+  'T-ISO-09: admin (another university) reads a UNCC account_status (global)');
+select is((select count(*) from public.host_applications where user_id = 'b0000000-0000-4000-8000-000000000002'), 1::bigint,
+  'T-ISO-09: admin reads UNCC host applications');
+select is((select count(*) from public.audit_log where action = 'test_action'), 1::bigint,
+  'T-ISO-09: admin reads UNCC audit records');
+select is((select count(*) from public.reports where id = 'f1000000-0000-4000-8000-000000000003'), 1::bigint,
+  'T-ISO-09: admin reads reports on UNCC content');
+select is((select count(*) from public.comments where id = 'c2000000-0000-4000-8000-000000000002'), 1::bigint,
+  'T-ISO-09: admin reads hidden UNCC comments');
+select is((select count(*) from public.events where id = 'e1000000-0000-4000-8000-000000000003'), 1::bigint,
+  'T-ISO-09: admin reads hidden UNCC events');
+reset role;
+
+select pg_temp.act_as('b0000000-0000-4000-8000-000000000008');
+set local role authenticated;
+select is((select count(*) from public.account_status), 0::bigint,
+  'T-ISO-09: unverified moderator reads no account_status');
+select is((select count(*) from public.host_applications), 0::bigint,
+  'T-ISO-09: unverified moderator reads no host applications');
+select is((select count(*) from public.audit_log), 0::bigint,
+  'T-ISO-09: unverified moderator reads no audit records');
+select is((select count(*) from public.reports), 0::bigint,
+  'T-ISO-09: unverified moderator reads no reports');
+select is((select count(*) from public.comments), 0::bigint,
+  'T-ISO-09: unverified moderator reads no comments (not even hidden ones)');
+select is((select count(*) from public.events), 0::bigint,
+  'T-ISO-09: unverified moderator reads no events (not even hidden ones)');
 reset role;
 
 select * from finish();

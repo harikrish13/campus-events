@@ -1,10 +1,11 @@
 -- supabase/tests/auth_test.sql
 -- Signup, verification, university assignment, email re-validation.
 -- Test IDs: T-AUTH-01, T-AUTH-03, T-AUTH-05, T-AUTH-06 (docs/traceability-matrix.md)
--- Runs in one transaction and rolls back; builds its own fixtures (no seed dependency).
+-- Runs in one transaction and rolls back. Independent of seed.sql; requires the
+-- reference data installed by migration 1 (UNC Charlotte, its domains, categories).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(34);
 
 -- ---------------------------------------------------------------------------
 -- Helpers (session-temporary; dropped by the rollback)
@@ -80,9 +81,25 @@ select is(
 select is(
   (select display_name from public.profiles where id = 'a1000000-0000-4000-8000-000000000001'),
   'Priya S', 'T-AUTH-05: display name taken from signup metadata');
+-- M1-09 / D-037: without a usable display name the fallback is a neutral alias
+-- from the user id ('Member-' + first 6 hex chars, upper case) — never the email local part.
 select is(
   (select display_name from public.profiles where id = 'a1000000-0000-4000-8000-000000000002'),
-  't-auth-alias', 'T-AUTH-05: display name falls back to the email local part');
+  'Member-A10000', 'T-AUTH-05: display name falls back to a neutral alias, not the email local part');
+select lives_ok(
+  $$ select pg_temp.new_user('a1b2c3d4-0000-4000-8000-000000000003', 't-auth-ws@charlotte.edu', true, E'\t\n ') $$,
+  'T-AUTH-05: whitespace-only display name in metadata does not block signup');
+select is(
+  (select display_name from public.profiles where id = 'a1b2c3d4-0000-4000-8000-000000000003'),
+  'Member-A1B2C3', 'T-AUTH-05: whitespace-only display name falls back to the alias (derived from the user id)');
+select pg_temp.new_user('a1000000-0000-4000-8000-000000000004', 't-auth-long@charlotte.edu', true, repeat('x', 80));
+select is(
+  (select char_length(display_name) from public.profiles where id = 'a1000000-0000-4000-8000-000000000004'),
+  50, 'T-AUTH-05: oversized display name truncated to 50 characters');
+select pg_temp.new_user('a1000000-0000-4000-8000-000000000005', 't-auth-pad@charlotte.edu', true, E'\t Priya K \n');
+select is(
+  (select display_name from public.profiles where id = 'a1000000-0000-4000-8000-000000000005'),
+  'Priya K', 'T-AUTH-05: display name trimmed of leading/trailing whitespace incl. tabs and newlines');
 select is(
   (select count(*) from public.account_status where user_id = 'a1000000-0000-4000-8000-000000000001'),
   1::bigint, 'T-AUTH-05: account_status row created at signup');
@@ -106,7 +123,7 @@ select is(
   'Priya R', 'T-AUTH-05: own display_name changed');
 select is(
   (select display_name from public.profiles where id = 'a1000000-0000-4000-8000-000000000002'),
-  't-auth-alias', 'T-AUTH-05: other user''s display_name unchanged');
+  'Member-A10000', 'T-AUTH-05: other user''s display_name unchanged');
 
 -- ===========================================================================
 -- T-AUTH-03  Unverified user gets no data
@@ -171,6 +188,10 @@ select pg_temp.act_as('a1000000-0000-4000-8000-000000000001');
 set local role authenticated;
 select is((select count(*) from public.universities), 0::bigint,
   'T-AUTH-06: user whose email domain no longer matches their university loses data access');
+select throws_ok(
+  $$ insert into public.host_applications (org_name, org_role, description, proof_url)
+     values ('Club', 'President', 'We run events', 'https://club.example') $$,
+  '42501', null, 'T-AUTH-06: ...and can no longer write');
 reset role;
 
 select * from finish();
