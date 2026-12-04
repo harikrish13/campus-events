@@ -49,7 +49,7 @@ test("T-AUTH-04: signup → confirmation email → verify → signed-in home", a
   await page.goto(await confirmLinkFor(email, /confirm/i));
   await expect(page).toHaveURL("/");
   await expect(page.getByRole("heading", { name: "Welcome, Priya E2E" })).toBeVisible();
-  await expect(page.getByText("UNC Charlotte")).toBeVisible();
+  await expect(page.getByRole("main").getByText("UNC Charlotte")).toBeVisible(); // footer also names UNCC (P020)
 });
 
 test("T-AUTH-01 (UI): gmail.com gets the friendly message while typing and on submit; no email sent", async ({ page }) => {

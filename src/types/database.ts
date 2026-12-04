@@ -437,8 +437,17 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "is_allowed_domain":
+            "approve_host_application":
+{ Args: { "p_application_id": string }; Returns: undefined
+                           },
+"is_allowed_domain":
 { Args: { "p_domain": string }; Returns: boolean
+                           },
+"moderate_content":
+{ Args: { "p_action": string,"p_id": string,"p_reason": string,"p_target": string }; Returns: undefined
+                           },
+"reject_host_application":
+{ Args: { "p_application_id": string,"p_reason": string }; Returns: undefined
                            }
           }
           Enums: {

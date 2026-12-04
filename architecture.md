@@ -160,6 +160,8 @@ Supabase grants broad table privileges to `anon` and `authenticated` by default.
 ### 4.5 Privileged functions (RPC, exposed in `public`)
 `approve_host_application(id)`, `reject_host_application(id, reason)`, `moderate_content(target, id, action, reason)`, `restore_content(target, id)`, `set_moderator(user, grant bool)`, `suspend_user(user, reason)`, `unsuspend_user(user)`, `consume_extract_quota()`.
 
+**Built in P020 (migration 4):** `approve_host_application`, `reject_host_application` (reason required), `moderate_content`. Each locks the row it changes (`FOR UPDATE`; T-CON-04), checks `can_write()` + moderator of the target's university (admin: any) and returns one `P0002 "… not available"` for not-found / not-allowed / own application; then `55000` (already decided / state not allowed), `22023` (reason, unknown action/target). Moderators can't moderate their own or an admin's content (`42501`, D-048); removed is final in the app (D-047).
+
 **This release (D-041, D-044):** `moderate_content` handles `hide`, `remove` **and** `restore` (restore = back to `visible` + audit row, no report logic). `restore_content` (with report dismissal), `set_moderator`, `suspend_user` and `unsuspend_user` are deferred with FR-27 / FR-30.
 
 Every one: `SECURITY DEFINER`, `SET search_path = ''`, starts with `can_write()` + role + university checks, blocks acting on yourself where relevant, writes its changes **and** the audit row in one transaction, `REVOKE EXECUTE FROM public, anon`, `GRANT EXECUTE TO authenticated`.

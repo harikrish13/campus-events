@@ -1,5 +1,38 @@
 # Iteration Log
 
+## Host applications + moderation actions — 4 Dec 2026 (P020, Claude Code → Hari: plan OK)
+
+**Trigger:** P020 plan approved: 1A removed is final (D-047), Proposal 2 no self/admin-content moderation (D-048), test IDs T-SEC-07 broadened / T-MOD-08 / T-CON-04 and a two-psql race script with safety conditions (D-049). Mid-task, Hari: don't paper over E2E failures with retries or timeouts; run E2E against a production build (D-050).
+
+### What was built
+- **Migration 4** `20261204063226_host_applications_and_moderation.sql`: `approve_host_application`, `reject_host_application`, `moderate_content` (SECURITY DEFINER, `search_path=''`, `can_write()` + role + university first, `FOR UPDATE`, change + audit row in one transaction, EXECUTE for authenticated only); `proof_url` CHECK tightened (M1-11: https + host + no userinfo; the same pattern as the Zod schema, unit-tested).
+- **UI:** `/host/apply` (form + Pending / Approved / Rejected-with-reason status card + Apply again), `/moderation` (pending applications for my university, Approve, Reject dialog with required reason; non-moderators redirected), Profile role shortcuts (Become a host / My events / Moderation), `/host/events` placeholder, footer disclaimer (ui-design §6).
+- **Tests:** `host_moderation_test.sql` (54), T-SEC-09 (+ public SECURITY DEFINER functions pin search_path) and T-SEC-13 allow-list (exactly 4 public functions for authenticated), unit tests (schema, pattern sync, error mapper), E2E `host-moderation.spec.ts` (5), `tests/concurrency/approve-race.mjs` (T-CON-04).
+
+### Evidence
+- **Red first:** SQL `Files=7, Tests=309, FAIL` — host_moderation 46/54 failing (the 8 passing are already-true facts: one pending, no state change, append-only audit), T-SEC-13 failing; concurrency script 0/7; the Vitest pattern-sync test failing. *Not red-first:* the Zod schema and RPC error mapper were written together with their unit tests (only the DB-sync test could be red).
+- **Green:** local `db reset` → SQL **309/309**; Vitest **67/67**; T-CON-04 **7/7** (B observed waiting on a Lock, then "Application already decided"; 1 role, 1 audit row); Playwright **16/16** twice on the production build (~77 s each, default 5 s waits, retries 0); lint ✓; typecheck ✓.
+- **Mutation check (T-CON-04):** `approve_host_application` without `FOR UPDATE`, installed in the local DB only → 4/7: B still waits (its UPDATE blocks on the row) but then **re-applies** — decided_by overwritten, **2 audit rows**. Restored by `db reset`; 7/7 again.
+
+### E2E instability — root cause (also explains P019's "unexplained" failure)
+- **Symptom:** under `next dev`, 3–5 of 16 E2E tests failed per run; signups stayed on `/signup` and logins on `/login`; one run took 4.7 min. **The single unreproduced P019 failure ("a valid signup stayed on /signup") was the same thing** — the first submit of a run, still pending when the 5 s wait expired.
+- **Investigation:** snapshots showed buttons still "Creating account…" (pending, not failed). Auth logs for the runs: every request 200/400 except **one `/signup` 504 after 12.7 s ("context deadline exceeded")**, stalled after the user row was written; **zero 429s** — rate limits ruled out, so no Auth config was changed. Auth alone was fast: 6 sequential and 6 concurrent signups via the API, 0.1–0.4 s each.
+- **Cause:** machine load from `next dev`'s on-demand compilation (routes + Server Actions on first hit), two Chromium workers and the Docker VM on one Windows machine — the app and Auth were starved, not wrong.
+- **Fix (D-050, Hari):** E2E runs `npm run build && npm run start`. A temporary 15 s wait was tried first and **removed** — it hid the symptom (still 3 failures, 4.7 min) and Hari asked not to paper over it.
+
+### AI mistakes caught (Claude Code)
+1. **False-passing E2E check (Radix modal).** "Card is gone after Reject" used `getByRole('article')`; while the modal is open Radix sets `aria-hidden` on the page, so the check passed even if the reject hadn't happened — the test then read the student page too early. Now the test first asserts the dialog closed (only on success). Found because the next step failed, not by review.
+2. **Test helper discarded UI state:** `apply()` always navigated to `/host/apply`, reloading the page and losing the "Apply again" click. Navigation is now optional.
+3. **Suppressed a lint rule** (`eslint-disable` for set-state-in-effect) when closing the dialog — replaced by closing it inside the action wrapper; no suppression in the code.
+4. **Wrong decision reference in the plan request:** hide/remove/restore were cited as D-042; they are **D-041 (keep hide/remove) and D-044 (restore)**. Flagged in the plan, corrected everywhere (Hari: "log it").
+5. A mutation script first wrote the SQL file in the Windows code page (em dash → byte 0x97) — psql rejected it and nothing was installed; rewritten as UTF-8 before claiming any result.
+
+### Known limitations / not tested
+- One approve E2E failure (card still listed after Approve) appeared once in the first production-build run and did not reproduce in 4 serial repeats or 2 full runs; no snapshot survived (overwritten). **Unverified**; watch for it.
+- `moderate_content` has no UI yet (comes with event detail / comments screens).
+- Applicants can't withdraw an application; an approved host can still submit another application (UI hides the form; DB allows it — harmless, FR-06 limits only pending).
+- Admins see every university's pending applications on `/moderation` (by design: admin = any university).
+
 ## Auth UI — 4 Dec 2026 (P019, Claude Code → Hari: plan OK with conditions)
 
 **Trigger:** P019 plan approved. Conditions: T-SEC-09/13 allow-lists = exactly `is_allowed_domain`; smoke test expects `/` → `/login` when signed out; the unconfirmed-login prompt only if a test proves Supabase checks the password first; UNC Charlotte hint in one constant (NFR-13); profile role shortcuts deferred to the host/moderation screens; email template + redirect settings on the pre-deploy checklist. Mid-task (Hari): map to the domain message **only** when the error contains `DOMAIN_TRIGGER_MESSAGE`; any other 500 stays generic; unit-test both.
@@ -25,7 +58,7 @@
 
 ### Known limitations / not tested
 - On the deployed project, Site URL / Redirect URLs / templates must be set in the dashboard (checklist). Not verifiable locally.
-- One failure in the first green-attempt E2E run (a valid signup stayed on `/signup`) did **not** reproduce in two later full runs. Cause not identified (possibly the domain-mapping bug above, or an Auth rate limit from the probes); **unverified**.
+- One failure in the first green-attempt E2E run (a valid signup stayed on `/signup`) did **not** reproduce in two later full runs. Cause not identified (possibly the domain-mapping bug above, or an Auth rate limit from the probes); **unverified**. **→ Root cause found in P020:** dev-server first-hit compilation under load (submit still pending at the 5 s wait); not rate limits (0 × 429). Fixed by running E2E on a production build (D-050).
 - The friendly message on submit comes from the pre-check, not the trigger. If the pre-check fails (RPC error) and the trigger rejects, the user sees the generic message (safe, less helpful).
 - Profile role shortcuts (ui-design §3) and the footer disclaimer (§6) aren't built yet.
 

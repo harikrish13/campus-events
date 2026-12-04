@@ -5,7 +5,7 @@
 -- reference data installed by migration 1 (UNC Charlotte, its domains, categories).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(63);
+select plan(64);
 
 create function pg_temp.new_user(p_id uuid, p_email text)
 returns void language sql as $$
@@ -152,6 +152,10 @@ select is(
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'private' and p.prorettype <> 'trigger'::regtype and not p.prosecdef),
   0::bigint, 'T-SEC-09: every private helper is SECURITY DEFINER');
+select is(
+  (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prosecdef and not ('search_path=""' = any(coalesce(p.proconfig, '{}')))),
+  0::bigint, 'T-SEC-09: every SECURITY DEFINER function in public (RPCs) pins search_path to empty (P020)');
 
 -- ===========================================================================
 -- T-SEC-11  Private data: account_status scoped; profiles public-only; no anon access; RLS everywhere
@@ -321,8 +325,10 @@ select set_eq(
 select set_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute') $$,
-  array['is_allowed_domain(text)'],
-  'T-SEC-13: authenticated can execute exactly one function in public: is_allowed_domain(text) (P019)');
+  array['is_allowed_domain(text)',
+        'approve_host_application(uuid)', 'reject_host_application(uuid,text)',
+        'moderate_content(text,uuid,text,text)'],
+  'T-SEC-13: authenticated can execute exactly these functions in public: is_allowed_domain (P019), approve/reject_host_application, moderate_content (P020)');
 
 -- M1-05: a function created later by the migration role must not inherit PUBLIC execute.
 create function public.t_sec_13_probe() returns integer language sql as 'select 1';

@@ -28,7 +28,8 @@ npx supabase test db        # SQL tests in supabase/tests
 npm run db:types            # supabase gen types typescript --local > src/types/database.ts
 npm run lint && npm run typecheck
 npm test                    # Vitest
-npm run test:e2e            # Playwright (starts the dev server itself)
+npm run test:e2e            # Playwright: builds and starts a PRODUCTION server on :3000 (D-050); stop `npm run dev` first
+npm run test:concurrency    # two-session race tests (local Docker DB only; refuses anything else)
 ```
 
 ## Non-negotiable rules

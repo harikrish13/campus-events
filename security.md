@@ -84,6 +84,8 @@ Rows = RLS policy; columns = what `authenticated` is granted (architecture §4.3
 
 **Anon-callable (by design, P019):** `is_allowed_domain(text)` — signup UX pre-check; boolean only, no other data, not a security control (the `auth.users` trigger is). T-AUTH-02, T-SEC-09/13.
 
+**Built and tested (P020):** `approve_host_application`, `reject_host_application`, `moderate_content` — checklist items above verified by `host_moderation_test.sql`, T-SEC-09/13 and T-CON-04.
+
 **Callable RPCs** (in `public`): `approve_host_application`, `reject_host_application`, `moderate_content`, `restore_content`, `set_moderator`, `suspend_user`, `unsuspend_user`, `consume_extract_quota`.
 - [ ] `SECURITY DEFINER` + `SET search_path = ''`; all names schema-qualified
 - [ ] First lines: `can_write()`, role check per matrix, university check, self-action check

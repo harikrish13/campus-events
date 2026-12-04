@@ -1,15 +1,21 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/features/auth/actions";
 import { getCurrentProfile } from "@/features/auth/queries";
+import { getMyRoles } from "@/features/hosts/queries";
 import { NoAccess } from "../no-access";
 
 export const metadata: Metadata = { title: "Profile · CampusPulse" };
 
-// Profile (FR-04: log out). Role shortcuts (ui-design §3) come with the host and
-// moderation screens (Hari, P019).
+const shortcut =
+  "inline-flex min-h-11 items-center rounded-lg border px-4 text-base font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+
+// Profile (FR-04: log out) with role shortcuts (ui-design §3, change 2): students see
+// "Become a host", hosts "My events", moderators/admins "Moderation". UI only — the
+// database enforces every role.
 export default async function ProfilePage() {
-  const profile = await getCurrentProfile();
+  const [profile, roles] = await Promise.all([getCurrentProfile(), getMyRoles()]);
   if (!profile) return <NoAccess />;
 
   return (
@@ -23,6 +29,22 @@ export default async function ProfilePage() {
         <dt className="text-muted-foreground">Email</dt>
         <dd>{profile.email}</dd>
       </dl>
+      <nav aria-label="Shortcuts" className="flex flex-wrap gap-2">
+        {roles.host ? (
+          <Link href="/host/events" className={shortcut}>
+            My events
+          </Link>
+        ) : (
+          <Link href="/host/apply" className={shortcut}>
+            Become a host
+          </Link>
+        )}
+        {(roles.moderator || roles.admin) && (
+          <Link href="/moderation" className={shortcut}>
+            Moderation
+          </Link>
+        )}
+      </nav>
       <form action={signOut}>
         <Button type="submit" variant="outline" className="h-11 px-4 text-base">
           Log out

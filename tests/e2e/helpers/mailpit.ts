@@ -3,7 +3,7 @@ import { expect } from "@playwright/test";
 // Local Mailpit (supabase start) — auth emails never leave the machine.
 const MAILPIT = "http://127.0.0.1:54324/api/v1";
 
-type MailpitSummary = { ID: string; Subject: string; To: { Address: string }[] };
+type MailpitSummary = { ID: string; Subject: string; Created: string; To: { Address: string }[] };
 
 /** Unique local-stack test address on an approved domain (cleared by `supabase db reset`). */
 export function testEmail(tag: string): string {
@@ -19,15 +19,18 @@ export async function messagesFor(address: string): Promise<MailpitSummary[]> {
 }
 
 /**
- * Waits for an email to `address` whose subject matches, and returns the
- * CampusPulse /auth/confirm link from it (HTML entities decoded).
+ * Waits for an email to `address` whose subject matches (and, if `after` is given,
+ * that arrived after that moment — reused addresses like seed accounts have older
+ * mails), and returns the CampusPulse /auth/confirm link from it (entities decoded).
  */
-export async function confirmLinkFor(address: string, subject: RegExp): Promise<string> {
+export async function confirmLinkFor(address: string, subject: RegExp, after?: Date): Promise<string> {
   let id: string | undefined;
   await expect
     .poll(
       async () => {
-        id = (await messagesFor(address)).find((m) => subject.test(m.Subject))?.ID;
+        id = (await messagesFor(address)).find(
+          (m) => subject.test(m.Subject) && (!after || new Date(m.Created) >= after),
+        )?.ID;
         return id;
       },
       { message: `email "${subject}" to ${address}`, timeout: 15_000 },

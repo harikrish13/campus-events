@@ -24,7 +24,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        {/* ui-design §6: independent identity, no university logos or seals. */}
+        <footer className="border-t px-4 py-4 text-center text-xs text-muted-foreground">
+          CampusPulse is a student project and is not affiliated with or endorsed by UNC Charlotte.
+        </footer>
+      </body>
     </html>
   );
 }
