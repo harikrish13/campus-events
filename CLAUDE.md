@@ -81,3 +81,5 @@ npm run test:e2e            # Playwright (starts the dev server itself)
 
 ## Out of scope (don't build unless Hari asks)
 Calendar import · push/SMS/email notifications · direct messages · native apps · in-app turn-by-turn navigation · admin UI for adding universities · follower counts · granting/removing admins in the app · nested reply threads (one level only) · CAPTCHA · trusted upload pipeline.
+
+**Deferred by the 3 Dec scope cut (D-041)** — don't build, and keep their tables closed (no INSERT): follows + Following tab (FR-16, FR-21) · share (FR-22) · reports, auto-hide and reports queue (FR-26, FR-27) · duplicate-event detection (FR-28) · admin UI: moderator assignment, suspensions (FR-30) · Happening Now map (FR-18) · in-app notifications/reminders (FR-23) · AI comment moderation (FR-31). **Still in scope:** likes/saves, flyer autofill, and moderator hide/remove/restore via `moderate_content` (D-041, D-044).

@@ -45,8 +45,9 @@
 - **UI spec:** `docs/ui-design.md` v1.1 (includes Hari's design review), now on CLAUDE.md's read list (D-043).
 - **No application UI yet; nothing deployed.** Pre-deploy gate (D-031/D-033): word filter, quotas/burst, flyer ownership, event-area check must exist and pass first. Every remote step needs Hari's approval.
 - **Next (suggested order, P0 first):** auth UI (signup requires a display name) → host apply + `approve/reject_host_application` RPCs → events CRUD with the event-area and flyer-ownership triggers + flyer storage → feed / explore / detail + directions → comments + host replies (reply trigger, then re-grant `parent_comment_id`) + word filter + quotas → likes/saves + Saved → `moderate_content` → AI provider spike → flyer autofill + 10-flyer eval → deploy + SMTP (NFR-15) → docs/README.
-- **Open questions for Hari:** does `moderate_content` also need *restore*? Should deleting a visible question be blocked when a moderator has hidden its host reply (today it cascades unless the reply is reported)? The UNC Charlotte map coordinates still need his check.
-- **Evidence IDs:** next free **P018**, next decision **D-044**. Agents push after passing checks and never force-push (D-028), which supersedes §6 "Hari pushes".
+- **Settled 4 Dec (P018):** `moderate_content` = hide, remove **and** restore, no report logic (D-044); the comments migration blocks deleting a question that has a hidden/removed reply (D-045); deferred items marked in requirements.md and CLAUDE.md (D-046). **Still open:** Hari's check of the UNC Charlotte map coordinates.
+- **In progress:** P019, the auth UI (plan awaiting Hari's OK).
+- **Evidence IDs:** next free **P020** (P019 = auth UI), next decision **D-047**. Agents push after passing checks and never force-push (D-028), which supersedes §6 "Hari pushes".
 
 ## 5. Next tasks, in order
 

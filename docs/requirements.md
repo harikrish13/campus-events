@@ -1,6 +1,6 @@
 # Requirements Specification
 
-**Version 1.2** (30 Nov 2026) — v1.1 revised after review P005; v1.2 after architecture review P008 and Hari's decisions P011. Changes listed in `ai-context/iteration-log.md`. IDs are preserved; new requirements are appended. *3 Dec: §4 known limitations extended (D-042). Release scope was cut on 3 Dec (D-041, see `project-plan.md` §3); the priorities below are unchanged.*
+**Version 1.2** (30 Nov 2026) — v1.1 revised after review P005; v1.2 after architecture review P008 and Hari's decisions P011. Changes listed in `ai-context/iteration-log.md`. IDs are preserved; new requirements are appended. *3 Dec: §4 known limitations extended (D-042). Release scope cut on 3 Dec (D-041, see `project-plan.md` §3): deferred requirements keep their ID and text and are marked **Deferred (D-041)** in the priority column (D-046).*
 
 Priorities: **P0** must-have · **P1** should-have · **P2** stretch (built only after P0 and P1 pass testing). Every requirement maps to user stories (`user-stories.md`) and tests (`traceability-matrix.md`).
 
@@ -48,30 +48,30 @@ Roles are additive (a moderator may also be a host). Roles live in a separate ta
 |---|---|---|
 | FR-14 | Home feed lists upcoming and ongoing events the user may see, ordered by start time then ID (stable pagination), 20 per page. | P0 |
 | FR-15 | Search by keyword; filter by category and date range; filters combine. Results respect FR-36. | P0 |
-| FR-16 | Following tab lists events from followed hosts (respecting FR-36). | P1 |
+| FR-16 | Following tab lists events from followed hosts (respecting FR-36). | ~~P1~~ **Deferred (D-041)** |
 | FR-17 | Saved tab lists the user's saved events (respecting FR-36; cancelled shown labelled). | P1 |
-| FR-18 | "Happening Now" map shows ongoing physical events, bounded to **campus** (tighter than the event area), with a minimum zoom. | P2 |
+| FR-18 | "Happening Now" map shows ongoing physical events, bounded to **campus** (tighter than the event area), with a minimum zoom. | ~~P2~~ **Deferred (D-041)** |
 
 ### Social
 | ID | Requirement | Pri |
 |---|---|---|
 | FR-19 | Users can ask questions (top-level comments, ≤ 500 chars) on events. Only the event's host can reply, one level deep: a reply belongs to one question on the same event (D-023). Users can edit only the text of their own comments. | P0 |
 | FR-20 | Users can like/unlike and save/unsave events they can see; one like and one save per user per event. | P1 |
-| FR-21 | Users can follow/unfollow hosts; one follow per pair. | P1 |
-| FR-22 | Share copies the event URL; a signed-out visitor is asked to log in and is returned to the event, which is shown only if visibility allows. | P1 |
-| FR-23 | In-app notifications (host replied, host application decided) and event reminders; notifications never reveal events the recipient can't see. | P2 |
+| FR-21 | Users can follow/unfollow hosts; one follow per pair. | ~~P1~~ **Deferred (D-041)** |
+| FR-22 | Share copies the event URL; a signed-out visitor is asked to log in and is returned to the event, which is shown only if visibility allows. | ~~P1~~ **Deferred (D-041)** |
+| FR-23 | In-app notifications (host replied, host application decided) and event reminders; notifications never reveal events the recipient can't see. | ~~P2~~ **Deferred (D-041)** |
 
 ### Moderation and anti-spam
 | ID | Requirement | Pri |
 |---|---|---|
 | FR-24 | Comments and event text containing blocked words are rejected **before saving**, enforced in the database. Matching is case-insensitive and normalized (e.g. `$`→`s`, repeated letters). There is no moderator override in this release; the user rephrases. | P0 |
 | FR-25 | Limits: 5 events per host per day; 30 comments per user per day; 1 comment per 10 s (independent of the date, so it doesn't reset at midnight); 20 flyer extractions per host per day and 200 across all hosts. Enforced atomically in the database (concurrent requests cannot exceed them). Daily limits reset at midnight in the university's time zone. Limits come from database configuration, never from the caller. | P0 |
-| FR-26 | Users can report an event or comment they can see, once each, with a reason. Each report references exactly one existing event or comment. | P1 |
-| FR-27 | Reports have states: **pending**, **dismissed**, **actioned**. When content has 5 distinct pending reports it is temporarily hidden and queued. Restoring it dismisses those reports, so they can't hide it again; new reports start a new count. Reports are handled by moderators of the event's home university. Concurrent reports are counted correctly, and removed content is never downgraded to hidden. | P1 |
-| FR-28 | A new event whose normalized title (case/whitespace-insensitive) + host + start time + location matches an existing event is rejected as a duplicate, including when submitted concurrently. | P1 |
+| FR-26 | Users can report an event or comment they can see, once each, with a reason. Each report references exactly one existing event or comment. | ~~P1~~ **Deferred (D-041)** |
+| FR-27 | Reports have states: **pending**, **dismissed**, **actioned**. When content has 5 distinct pending reports it is temporarily hidden and queued. Restoring it dismisses those reports, so they can't hide it again; new reports start a new count. Reports are handled by moderators of the event's home university. Concurrent reports are counted correctly, and removed content is never downgraded to hidden. | ~~P1~~ **Deferred (D-041)** — moderator hide/remove/restore *without* report logic is kept via `moderate_content` (D-041, D-044) |
+| FR-28 | A new event whose normalized title (case/whitespace-insensitive) + host + start time + location matches an existing event is rejected as a duplicate, including when submitted concurrently. | ~~P1~~ **Deferred (D-041)** |
 | FR-29 | Privileged actions (host approve/reject, role changes, hide/restore/remove, suspensions) write an audit record (actor, university, action, target, reason, timestamp). Audit records are append-only; no user can edit or delete them. **P0 for host approval and role changes**, P1 for the rest. | P0 / P1 |
-| FR-30 | Admins assign/remove moderators and suspend students, hosts and moderators; moderators may suspend students/hosts in their own university only. Nobody can suspend an admin or grant/remove the admin role through the app. (P0 uses seeded admin/moderator roles; this UI is P1.) | P1 |
-| FR-31 | AI moderation check on comments as a second layer after the word filter. | P2 |
+| FR-30 | Admins assign/remove moderators and suspend students, hosts and moderators; moderators may suspend students/hosts in their own university only. Nobody can suspend an admin or grant/remove the admin role through the app. (P0 uses seeded admin/moderator roles; this UI is P1.) | ~~P1~~ **Deferred (D-041)** |
+| FR-31 | AI moderation check on comments as a second layer after the word filter. | ~~P2~~ **Deferred (D-041)** |
 
 ### AI flyer autofill
 Extraction fields (the evaluation schema): **title, date, start time, end time, location text, category.** Description is extracted as a bonus field but not scored.

@@ -152,12 +152,14 @@ Supabase grants broad table privileges to `anon` and `authenticated` by default.
   `INSERT … ON CONFLICT DO UPDATE SET count = count + 1 WHERE count < limit RETURNING count` — no row → limit reached. Day = today in the university time zone.
 - **Burst limit (ARCH-05):** same function does `INSERT … ON CONFLICT (user_id, action) DO UPDATE SET last_at = now() WHERE burst_usage.last_at < now() - burst_seconds RETURNING …` — atomic and independent of the date.
 - **Duplicates:** `dedupe_key` (normalized title + host + start minute + rounded location/meeting URL) with a unique index; concurrent duplicates fail at commit.
-- **Comments / replies (D-023):** trigger sets `is_host_reply = (author_id = event.host_id)`; if `parent_comment_id` is set it must reference a **top-level** comment on the **same event**, and the author must be the event's host — otherwise rejected.
+- **Comments / replies (D-023):** trigger sets `is_host_reply = (author_id = event.host_id)`; if `parent_comment_id` is set it must reference a **top-level** comment on the **same event**, and the author must be the event's host — otherwise rejected. A question can't be deleted while any reply under it is `hidden` or `removed` (D-045), so a moderated host reply isn't erased by deleting its question.
 - **Reports (ARCH-03):** `AFTER INSERT` trigger first locks the target row (`SELECT … FROM events|comments WHERE id = … FOR UPDATE`), then counts distinct pending reports. Under READ COMMITTED each statement gets a fresh snapshot after the lock, so the second concurrent report sees the first. At ≥ 5 it runs `UPDATE … SET moderation = 'hidden' WHERE moderation = 'visible'` — so `removed` content is never downgraded. `restore_content()` takes the same lock, sets `visible`, and marks pending reports `dismissed`.
 - **Flyer attachment (ARCH-07):** trigger on events INSERT/UPDATE of `flyer_path` requires `flyer_path` to start with `host_id || '/'` and the object to exist in `storage.objects` (bucket `flyers`). A storage DELETE policy blocks deleting any object referenced by an event.
 
 ### 4.5 Privileged functions (RPC, exposed in `public`)
 `approve_host_application(id)`, `reject_host_application(id, reason)`, `moderate_content(target, id, action, reason)`, `restore_content(target, id)`, `set_moderator(user, grant bool)`, `suspend_user(user, reason)`, `unsuspend_user(user)`, `consume_extract_quota()`.
+
+**This release (D-041, D-044):** `moderate_content` handles `hide`, `remove` **and** `restore` (restore = back to `visible` + audit row, no report logic). `restore_content` (with report dismissal), `set_moderator`, `suspend_user` and `unsuspend_user` are deferred with FR-27 / FR-30.
 
 Every one: `SECURITY DEFINER`, `SET search_path = ''`, starts with `can_write()` + role + university checks, blocks acting on yourself where relevant, writes its changes **and** the audit row in one transaction, `REVOKE EXECUTE FROM public, anon`, `GRANT EXECUTE TO authenticated`.
 

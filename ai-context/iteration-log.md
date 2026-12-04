@@ -1,5 +1,11 @@
 # Iteration Log
 
+## Decisions on P017's open questions — 4 Dec 2026 (P018, Hari)
+
+- D-044 `moderate_content` = hide/remove/restore (restore = visible + audit, no report logic); D-045 question deletion blocked if a reply under it is hidden/removed (comments migration); D-046 deferred items marked "Deferred (D-041)" in requirements.md and listed in CLAUDE.md's Out-of-scope section. architecture §4.4/§4.5 notes added.
+- `.gitattributes` with `* text=auto eol=lf` added (Hari) to stop the Windows "LF will be replaced by CRLF" warnings. `git add --renormalize .` was run to check for CRLF files already committed (result in the P018 prompt-log row).
+- TA wording stays in Git history (Hari: no rewrite).
+
 ## Corrective migration 2 + scope cut — 3/4 Dec 2026 (P017, Claude Code → Hari: plan OK with additions)
 
 **Trigger:** P016 disposition approved (D-035 – D-040). P017 plan approved with additions: T-DATA-04 / T-DEP-03, RESTRICT side effects as known limitations with a neutral UI message, authors can't delete hidden/removed comments **now**, `[[:space:]]` gap documented (D-042); **scope cut** (D-041); `docs/ui-design.md` v1.1 is the UI spec (D-043).
