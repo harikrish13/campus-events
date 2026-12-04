@@ -79,6 +79,7 @@ npm run test:concurrency    # two-session race tests (local Docker DB only; refu
 - Times: store `timestamptz` UTC; display in the university's time zone.
 - Error messages: friendly, and don't reveal whether hidden data exists ("Event not available").
 - SQL tests: `supabase/tests/<area>_test.sql`; test IDs from the traceability matrix in test names.
+- SQL tests acting as `authenticated` must only write columns granted in `architecture.md` §4.3; use postgres for fixtures that need fixed ids.
 
 ## Out of scope (don't build unless Hari asks)
 Calendar import · push/SMS/email notifications · direct messages · native apps · in-app turn-by-turn navigation · admin UI for adding universities · follower counts · granting/removing admins in the app · nested reply threads (one level only) · CAPTCHA · trusted upload pipeline.

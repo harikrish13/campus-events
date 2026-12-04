@@ -1,12 +1,8 @@
 import { z } from "zod";
+import { HTTPS_URL_PATTERN } from "./url";
 
-/**
- * Proof link rule (FR-06, M1-11): https, a real host name (letters, digits, hyphens,
- * at least one dot), optional port, then a path/query/fragment — and nothing that
- * could hide another host (no "user@host" userinfo, no backslashes, no spaces).
- * The SAME text is used in the database CHECK (migration 4); a unit test compares them.
- */
-export const PROOF_URL_PATTERN = String.raw`^https://[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:[0-9]{1,5})?([/?#]\S*)?$`;
+/** Proof link rule (FR-06, M1-11) — the shared https link rule (see ./url.ts). */
+export const PROOF_URL_PATTERN = HTTPS_URL_PATTERN;
 
 const requiredText = (max: number, label: string) =>
   z.string().trim().min(1, `Enter ${label}.`).max(max, `Use at most ${max} characters.`);

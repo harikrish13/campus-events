@@ -7,6 +7,13 @@ export const PASSWORD = "correct-horse-battery-1";
 /** UNCC moderator from supabase/seed.sql (reserved demo domain; mail only reaches local Mailpit). */
 export const SEED_MODERATOR = "cp-demo-moderator@charlotte-demo.example";
 
+/**
+ * Seed admin (approves for any university). Used by the events spec so that no two spec
+ * files — which Playwright runs in parallel workers — reset the same seed account's
+ * password at the same time (P024: that invalidated the other worker's session).
+ */
+export const SEED_ADMIN = "cp-demo-admin@charlotte-demo.example";
+
 export async function signUp(page: Page, email: string, name = "E2E Tester") {
   await page.goto("/signup");
   await page.getByLabel("Display name").fill(name);

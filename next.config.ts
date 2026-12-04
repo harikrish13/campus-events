@@ -14,6 +14,11 @@ const nextConfig: NextConfig = {
   agentRules: false,
   experimental: {
     agentUpgrade: false,
+    // Flyer uploads go through a Server Action (FR-13: up to 5 MB + the form fields).
+    // The default is 1 MB. The action re-checks size and file signature itself.
+    serverActions: {
+      bodySizeLimit: "6mb",
+    },
   },
 
   turbopack: {

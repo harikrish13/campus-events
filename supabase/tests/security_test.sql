@@ -5,7 +5,7 @@
 -- reference data installed by migration 1 (UNC Charlotte, its domains, categories).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(64);
+select plan(65);
 
 create function pg_temp.new_user(p_id uuid, p_email text)
 returns void language sql as $$
@@ -132,6 +132,15 @@ select is(has_function_privilege('authenticated', 'private.handle_new_user()', '
   'T-SEC-09: authenticated cannot execute the new-user trigger function');
 select is(has_function_privilege('authenticated', 'private.events_guard_status()', 'execute'), false,
   'T-SEC-09: authenticated cannot execute the event status trigger function');
+-- P024: event triggers and the word-filter / quota internals are not callable by API roles.
+select is(
+  (select count(*) from unnest(array[
+     'private.events_check_area()', 'private.events_check_flyer()', 'private.events_check_blocked_terms()',
+     'private.events_consume_quota()', 'private.events_no_edit_when_cancelled()',
+     'private.normalize_text(text)', 'private.contains_blocked_term(text)', 'private.consume_quota(text)']) f(sig)
+   where has_function_privilege('authenticated', f.sig::regprocedure, 'execute')
+      or has_function_privilege('anon', f.sig::regprocedure, 'execute')),
+  0::bigint, 'T-SEC-09: event trigger functions, the word filter and consume_quota are not executable by API roles (P024)');
 select is(
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'private' and has_function_privilege('anon', p.oid, 'execute')),
@@ -320,8 +329,9 @@ select is(
 select set_eq(
   $$ select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'private' and has_function_privilege('authenticated', p.oid, 'execute') $$,
-  array['is_active_member','is_suspended','can_write','has_role','current_university','can_view_event'],
-  'T-SEC-13: authenticated can execute exactly the 6 private policy helpers');
+  array['is_active_member','is_suspended','can_write','has_role','current_university','can_view_event',
+        'flyer_visible','flyer_attached'],
+  'T-SEC-13: authenticated can execute exactly the 6 private policy helpers + 2 flyer storage-policy helpers (P024, D-055)');
 select set_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute') $$,

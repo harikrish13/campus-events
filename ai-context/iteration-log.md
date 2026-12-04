@@ -1,5 +1,39 @@
 # Iteration Log
 
+## Events: create / edit / cancel, flyers, word filter, quotas — 4 Dec 2026 (P024, Claude Code → Hari: plan OK, 3A–7A)
+
+**Trigger:** P024 plan approved with D-053 (`@types/leaflet`), D-054 (no event burst), D-055 (2 storage-policy helpers), D-056 (T-MOD-02 in SQL), D-057 (cancelled events can't be edited). Leaflet + react-leaflet pre-approved.
+
+### What was built
+- **Migration 6** `20261204180522_events_flyers_filter_quotas.sql`: meeting-URL CHECK = proof-URL rule (M1-11); `quota_limits` rows (5 events/day; 30 comments/day + 10 s burst; 20 extractions/day + 200 global); starter `blocked_terms` + letters-only constraint; `private.normalize_text`, `private.contains_blocked_term` (whole word, letters may repeat), `private.consume_quota` (atomic upserts, university-local day, UTC for global, burst independent of the date); event triggers (no edits after cancel, word filter, event area, flyer ownership, quota); private `flyers` bucket (5 MB, jpeg/png/webp) with insert/select/delete policies and 2 helpers; error codes CP001–CP006.
+- **App:** `/events/new`, `/events/[id]/edit` (+ cancel with confirmation), `/host/events` (My events incl. hidden/cancelled, labels, flyer via 5-minute signed URL); Leaflet pin picker bounded to the event area with a keyboard-accessible "Place pin at map centre"; Server Action magic-byte check + upload to `{uid}/{uuid}.{ext}`, best-effort cleanup of unattached uploads; Eastern-time entry converted to UTC with `Intl` (no date library); `autofillSlot` left on the form for FR-32. Shared `HTTPS_URL_PATTERN` (proof + meeting links).
+- **Tests:** `events_test.sql` (65), `storage_test.sql` (26), T-SEC-09/13 updates (security 65); 4 unit files (23); `quota-race.mjs` (T-MOD-04); `events.spec.ts` (4).
+
+### Evidence
+- **Red first:** SQL — events/storage suites stopped (functions, bucket, quota rows missing), security_test stopped at the new T-SEC-09 check; Vitest — 4 new suites failed (modules missing); quota race failed on its fixtures. *E2E was not run red-first* (routes didn't exist).
+- **Green:** `db reset` → SQL **416/416**; Vitest **91/91**; concurrency **7/7 + 19/19 + 4/4**; Playwright **20/20** twice (2 workers, production build); lint ✓; typecheck ✓; `db:types` no diff.
+- **Mutation checks** (local DB, restored by `db reset`): disabling each of the area, flyer, word-filter, quota and cancelled-edit triggers fails exactly its tests (plus knock-on counters); removing the "not attached" condition from the delete policy fails T-STOR-02; letting any active member read any flyer fails T-ISO-05/T-ISO-04. *(The select-policy run still had the delete mutation in place, so its T-STOR-02 failures carried over.)*
+
+### AI mistakes caught (Claude Code)
+1. **Recurring (3rd time — P016, P017, P024): a test inserted a column `authenticated` isn't granted.** Two `events_test.sql` inserts acting as a host supplied `id`; the database answered 42501 and 14 tests failed for the wrong reason. Fixed by inserting without `id` and re-keying the rows as postgres. Hari added a CLAUDE.md convention: *"SQL tests acting as `authenticated` must only write columns granted in architecture §4.3; use postgres for fixtures that need fixed ids."*
+2. **Shared seed account across parallel E2E workers.** The new `becomeHost` helper signed in the seed moderator via a password reset — the host-moderation spec does the same in another worker. Two concurrent resets of one account: the trace showed the other worker's `POST /reset/update` → 307 to `/login` (session gone). Fixed: the events spec approves via the seed **admin**; one seed account per spec file.
+3. Wrong expected value in a normalization test (`'s p a m'`; dots are removed, hyphens become spaces → `'sp a m'`) and an untyped NULL in a pgTAP `is()` — caught before the first run.
+
+### Investigated, not papered over
+- **E2E timeouts with 4 workers** (T-AUTH-04 35 s, US-14 34 s; pages did finish): machine load. With 2 workers 8 s / 11 s and the whole run faster → `workers: 2` (proposed D-058). No timeouts or retries changed.
+- **T-CON-04 "waiting sessions: 0"** once (6/7; B still waited ≥ 1.5 s, outcome correct), in a run straight after Vitest; not reproduced in 3 reruns + 1 full run. Hypothesis: the single `pg_stat_activity` sample at 700 ms came before B reached the lock under load. **Unverified**; assertion unchanged pending Hari.
+
+### Known limitations / not tested
+- The form creates single-day events (end time on the start date); the database allows multi-day events, and the edit page warns when one is loaded.
+- Flyer upload: after a validation error the file input is empty again (browsers don't keep files); the host re-selects it.
+- Replaced or abandoned flyers are deleted best-effort; failures leave orphans (requirements §4).
+- Storage **API** delete path (replacing a flyer) not covered by E2E; the policy is tested in SQL.
+- T-STOR-01 negative via the app (another university requesting a signed URL) waits for the event detail page.
+- Event quota doesn't apply to inserts without a signed-in user (seed/maintenance SQL) — proposed D-059.
+- Pre-existing UX gap found: if the session disappears while a form is open, submitting shows Next's "This page couldn't load" (the proxy answers the Server Action POST with a redirect) instead of the login page.
+- OpenStreetMap tiles load from `tile.openstreetmap.org` (attribution shown); heavy use would need another tile provider.
+- UNC Charlotte coordinates still awaiting Hari's check.
+
 ## Migration-4 review fixes — 4 Dec 2026 (P021 ChatGPT review → P022 Claude Code disposition → Hari: 1A 2A)
 
 **Trigger:** ChatGPT's static review of migration 4 (P021, "approve with fixes"): M4-01 locks before authorization, M4-02 NULL target, M4-03 re-check `can_write()` after the lock, M4-04 race test; 7 missing tests.

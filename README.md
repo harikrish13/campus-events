@@ -20,7 +20,7 @@ Campus events are scattered across club Instagram pages, email lists and flyers.
 |---|---|
 | Sign up with a **verified university email** only (UNC Charlotte: `charlotte.edu`, `uncc.edu`); university assigned from the email domain | ✅ Built |
 | **Host applications** reviewed by moderators before anyone can post | ✅ Built (P020) |
-| Create, edit, cancel events — in-person, online or hybrid; **campus-only** or **open to all universities** | TODO |
+| Create, edit, cancel events — in-person, online or hybrid; **campus-only** or **open to all universities**; map pin, private flyer images | ✅ Built (P024) |
 | Home feed, search, category filters, event detail with **"Get directions"** (Google/Apple Maps) | TODO |
 | Q&A comments with one-level **host replies**, a database-enforced **word filter** and posting limits | TODO |
 | Like and save events | TODO |

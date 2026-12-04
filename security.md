@@ -94,7 +94,7 @@ Rows = RLS policy; columns = what `authenticated` is granted (architecture §4.3
 - [ ] `REVOKE EXECUTE … FROM public, anon`; `GRANT EXECUTE … TO authenticated`
 - [ ] SQL test for the allowed path and each forbidden path
 
-**Policy helpers** (in `private`): `is_active_member`, `is_suspended`, `can_write`, `has_role`, `current_university`, `can_view_event`, `contains_blocked_term`, `consume_quota`.
+**Policy helpers** (in `private`): `is_active_member`, `is_suspended`, `can_write`, `has_role`, `current_university`, `can_view_event`, `contains_blocked_term`, `consume_quota`. **P024:** `flyer_visible`, `flyer_attached` (storage policies; executable by `authenticated`, D-055); `normalize_text`, `contains_blocked_term`, `consume_quota` and the event trigger functions are executable by no API role (called only from SECURITY DEFINER triggers; T-SEC-09/13).
 - [ ] `authenticated` gets `USAGE` on `private` + `EXECUTE` only on helpers that policies/triggers need; `private` is **not** in the API's exposed schemas, so they aren't callable as RPC
 
 **Trigger functions:** `REVOKE EXECUTE … FROM public`; no grants needed.
