@@ -1,12 +1,13 @@
 # Iteration Log
 
-## Migration 1 review disposition — 3 Dec 2026 (P015 ChatGPT review → P016 Claude Code disposition, PROPOSED)
+## Migration 1 review disposition — 3 Dec 2026 (P015 ChatGPT review → P016 Claude Code disposition → APPROVED, D-035 – D-040)
 
 - ChatGPT (P015): approve with fixes, 8.6/10, M1-01–M1-12. Claude Code reproduced every checkable claim against the local DB before dispositioning (details + table: `ai-context/reviews/P016_claude_disposition_migration1.md`).
 - **ChatGPT caught real issues Claude missed (for the README):** a missing `account_status` row failed open (M1-06); new functions inherit PUBLIC execute despite the default-privilege revoke (M1-05); `btrim` doesn't strip tabs/newlines (M1-12); `infinity` timestamps pass `ends_at > starts_at` (M1-10); the email local part leaks into public display names (M1-09); `parent_comment_id` gives an FK existence oracle and cross-event cascades (M1-01/M1-04); demo accounts on a real domain are recoverable by the mailbox owner (M1-08).
 - **Where Claude pushed back:** M1-01 severity (the cross-event part is closable by revoking one column grant; the rest is a product decision; soft delete disproportionate); M1-02 timing (no exposure → stays P1); M1-03 is not an ambiguity — FR-36 explicitly lists reports; M1-07 matches the role matrix (comment, not rename); SSRF N/A; anonymous behavioural tests redundant; "can't certify private isn't exposed" already covered by P014's local 404/406 checks.
 - **Own mistake:** the first M1-01/M1-04 probe supplied `id` in the INSERT (no INSERT privilege on `id`), so it failed with 42501 for an unrelated reason. Caught from the error type and re-run.
-- Status: awaiting Hari's 5 decisions; no SQL changed.
+- Status: approved by Hari in the P017 prompt. 1A **plus his own addition**: a reported comment can't be deleted (`reports.comment_id ON DELETE RESTRICT`). That goes further than either option Claude offered (D-035). 2A + test that the demo domain is absent from migrations (D-036), 3 (D-037), 4 (D-038), 5 (D-039).
+- **Two dispositions changed the planning chat's earlier recommendation** (per Hari): M1-07 *rename the helper* → keep `has_role`, document it, add exact-role helpers with the RPCs (D-040); M1-08 *plus-addressing* → reserved `charlotte-demo.example` alias in the seed only (D-036). The reasons are recorded in both decision rows.
 
 ## Follow-ups to migration 1 — 3 Dec 2026 (P014 approval round, Claude Code → Hari's decisions)
 

@@ -1,6 +1,8 @@
 # P016 — Disposition of the ChatGPT migration-1 review (P015)
 
-**Author:** Claude Code (Opus 5.5) · **Date:** 3 Dec 2026 · **Status: PROPOSED — awaiting Hari's decisions. No SQL has been changed.**
+**Author:** Claude Code (Opus 5.5) · **Date:** 3 Dec 2026 · **Status: APPROVED by Hari (3 Dec, in the P017 prompt) — decisions D-035 – D-040.** Built as P017 (corrective migration 2).
+
+> **Hari's decisions:** 1A **plus** a comment with any report can't be deleted (`reports.comment_id ON DELETE RESTRICT`, tested) — D-035 · 2A, plus a test that `charlotte-demo.example` is absent from migrations — D-036 · 3 approved (`Member-` + 6 hex) — D-037 · 4 approved — D-038 · 5 approved: migration 2 = all "Now" rows — D-039; M1-07 recorded separately — D-040. The disposition text below is unchanged from the proposal.
 **Review:** [`P015_chatgpt_migration1_review.md`](P015_chatgpt_migration1_review.md) — verdict *approve with fixes*, 0 critical / 2 high / 8 medium / 2 low, 8.6/10.
 
 ## How the findings were checked
