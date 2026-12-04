@@ -7,6 +7,7 @@ import { FlyerImage } from "@/features/events/components/flyer-image";
 import { getEventDetail } from "@/features/events/queries";
 import { formatEventWhen } from "@/features/events/time";
 import { directionsLinks } from "@/features/maps/directions";
+import { QuestionsSection } from "@/features/comments/components/questions-section";
 import { ModerationControls } from "@/features/moderation/components/moderation-controls";
 import { LikeSaveButtons } from "@/features/social/components/like-save-buttons";
 
@@ -117,7 +118,9 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
       {e.isHost && !cancelled && (
         <Link href={`/events/${e.id}/edit`} className={`${extLink} self-start`}>Edit event</Link>
       )}
-      {e.canModerate && <ModerationControls id={e.id} moderation={e.moderation} />}
+      {e.canModerate && <ModerationControls id={e.id} eventId={e.id} moderation={e.moderation} />}
+
+      <QuestionsSection eventId={e.id} isHost={e.isHost} cancelled={cancelled} canModerate={e.canModerate} timeZone={e.timeZone} />
     </article>
   );
 }

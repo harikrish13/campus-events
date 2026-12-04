@@ -22,10 +22,10 @@ Campus events are scattered across club Instagram pages, email lists and flyers.
 | **Host applications** reviewed by moderators before anyone can post | ✅ Built (P020) |
 | Create, edit, cancel events — in-person, online or hybrid; **campus-only** or **open to all universities**; map pin, private flyer images | ✅ Built (P024) |
 | Home feed, search, category filters, event detail with **"Get directions"** (Google/Apple Maps) | ✅ Built (P025) |
-| Q&A comments with one-level **host replies**, a database-enforced **word filter** and posting limits | TODO |
+| Q&A comments with one-level **host replies**, a database-enforced **word filter** and posting limits | ✅ Built (P026) |
 | Like and save events | ✅ Built (P025) |
 | **AI flyer autofill** — upload a flyer, the form fills itself; host must review before publishing | TODO |
-| Moderators hide / remove / restore content; every action audited | ✅ Events (P025, on the event page); comments with the comments feature |
+| Moderators hide / remove / restore content; every action audited | ✅ Built — events (P025) and comments (P026), on the event page |
 
 ### Deferred on purpose (D-041)
 Follows and Following tab, share button, report button and reports queue, duplicate-event detection, admin page, Happening Now map, notifications, AI comment moderation. The follows and reports tables exist but are closed at the database (no user INSERT); the other deferred items were not built. **Reason:** with a fixed deadline, a secure, tested core was worth more than breadth.

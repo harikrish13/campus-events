@@ -5,31 +5,39 @@ import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FormAlert } from "@/features/auth/components/field";
 import { TextareaField } from "@/features/hosts/components/textarea-field";
-import { moderateEvent, type ModerationState } from "../actions";
+import { moderateContent, type ModerationState } from "../actions";
 
-// Hide / Remove / Restore on the event page (D-041, D-044). Shown only to moderators of
-// the event's university and admins; moderate_content re-checks and audits every action.
+// Hide / Remove / Restore for an event or a comment (D-041, D-044). Shown only to moderators
+// of the event's university and admins; moderate_content re-checks and audits every action.
 // Removed is final in the app (D-047): no buttons then.
 
 type Action = "hide" | "remove" | "restore";
-const LABELS: Record<Action, { button: string; title: string; confirm: string; note: string }> = {
-  hide: { button: "Hide…", title: "Hide this event", confirm: "Hide event", note: "It disappears for everyone except its host and moderators. You can restore it." },
-  remove: { button: "Remove…", title: "Remove this event", confirm: "Remove event", note: "Removal is final in the app (an admin can only fix it in the database)." },
-  restore: { button: "Restore…", title: "Restore this event", confirm: "Restore event", note: "It becomes visible again to everyone allowed to see it." },
+type Target = "event" | "comment";
+const NOTES: Record<Action, string> = {
+  hide: "It disappears for everyone except its author and moderators. You can restore it.",
+  remove: "Removal is final in the app (an admin can only fix it in the database).",
+  restore: "It becomes visible again to everyone allowed to see it.",
 };
+const VERB: Record<Action, string> = { hide: "Hide", remove: "Remove", restore: "Restore" };
 
-function ActionDialog({ id, action }: { id: string; action: Action }) {
+function ActionDialog({ target, id, eventId, action }: { target: Target; id: string; eventId: string; action: Action }) {
   const [open, setOpen] = useState(false);
-  const l = LABELS[action];
+  const l = {
+    button: `${VERB[action]}…`,
+    title: `${VERB[action]} this ${target}`,
+    confirm: `${VERB[action]} ${target}`,
+    note: NOTES[action],
+  };
   const [state, formAction, pending] = useActionState<ModerationState, FormData>(async (prev, fd) => {
-    const result = await moderateEvent(prev, fd);
+    const result = await moderateContent(prev, fd);
     if (result.done) setOpen(false);
     return result;
   }, {});
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>
-        <Button type="button" variant={action === "restore" ? "outline" : "destructive"} className="h-11 px-4 text-base">
+        <Button type="button" variant={action === "restore" ? "outline" : "destructive"}
+          className={target === "comment" ? "h-11 px-3 text-sm" : "h-11 px-4 text-base"}>
           {l.button}
         </Button>
       </Dialog.Trigger>
@@ -40,9 +48,11 @@ function ActionDialog({ id, action }: { id: string; action: Action }) {
           <Dialog.Description className="mt-1 mb-4 text-sm text-muted-foreground">{l.note} The reason is recorded in the audit log.</Dialog.Description>
           <form action={formAction} className="flex flex-col gap-4" noValidate>
             <FormAlert>{state.error}</FormAlert>
+            <input type="hidden" name="target" value={target} />
             <input type="hidden" name="id" value={id} />
+            <input type="hidden" name="eventId" value={eventId} />
             <input type="hidden" name="action" value={action} />
-            <TextareaField id={`reason-${action}`} name="reason" label="Reason" required maxLength={500} errors={state.fieldErrors?.reason} />
+            <TextareaField id={`reason-${action}-${id}`} name="reason" label="Reason" required maxLength={500} errors={state.fieldErrors?.reason} />
             <div className="flex justify-end gap-2">
               <Dialog.Close asChild>
                 <Button type="button" variant="outline" className="h-11 px-4 text-base">Cancel</Button>
@@ -58,14 +68,30 @@ function ActionDialog({ id, action }: { id: string; action: Action }) {
   );
 }
 
-export function ModerationControls({ id, moderation }: { id: string; moderation: "visible" | "hidden" | "removed" }) {
+export function ModerationControls({
+  target = "event",
+  id,
+  eventId,
+  moderation,
+}: {
+  target?: Target;
+  id: string;
+  eventId: string;
+  moderation: "visible" | "hidden" | "removed";
+}) {
   if (moderation === "removed") return null;
+  const buttons = (
+    <>
+      {moderation === "visible" && <ActionDialog target={target} id={id} eventId={eventId} action="hide" />}
+      {moderation === "hidden" && <ActionDialog target={target} id={id} eventId={eventId} action="restore" />}
+      <ActionDialog target={target} id={id} eventId={eventId} action="remove" />
+    </>
+  );
+  if (target === "comment") return <div className="flex flex-wrap gap-2">{buttons}</div>;
   return (
     <section aria-label="Moderation" className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed p-3">
       <span className="text-sm font-medium">Moderation:</span>
-      {moderation === "visible" && <ActionDialog id={id} action="hide" />}
-      {moderation === "hidden" && <ActionDialog id={id} action="restore" />}
-      <ActionDialog id={id} action="remove" />
+      {buttons}
     </section>
   );
 }

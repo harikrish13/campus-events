@@ -5,7 +5,7 @@
 -- reference data installed by migration 1 (UNC Charlotte, its domains, categories).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(66);
+select plan(67);
 
 create function pg_temp.new_user(p_id uuid, p_email text)
 returns void language sql as $$
@@ -102,11 +102,13 @@ select is(
 
 select pg_temp.act_as('c0000000-0000-4000-8000-000000000001');
 set local role authenticated;
+-- P026: cancel the event created above, not e2…01 — the comment tests below need a
+-- published event (no new comments on cancelled events, D-064). Same assertions.
 select lives_ok(
-  $$ update public.events set status = 'cancelled' where id = 'e2000000-0000-4000-8000-000000000001' $$,
+  $$ update public.events set status = 'cancelled' where title = 'Default owner test' $$,
   'T-SEC-02: host can cancel their own event');
 select throws_ok(
-  $$ update public.events set status = 'published' where id = 'e2000000-0000-4000-8000-000000000001' $$,
+  $$ update public.events set status = 'published' where title = 'Default owner test' $$,
   '23514', 'A cancelled event cannot be re-published', 'T-SEC-02: a cancelled event cannot be re-published');
 reset role;
 
@@ -146,6 +148,12 @@ select is(
    where has_function_privilege('authenticated', f.sig::regprocedure, 'execute')
       or has_function_privilege('anon', f.sig::regprocedure, 'execute')),
   0::bigint, 'T-SEC-09: like-count and cancelled-event trigger functions are not executable by API roles (P025)');
+select is(
+  (select count(*) from unnest(array['private.comments_before_insert()', 'private.comments_check_blocked_terms()',
+                                     'private.comments_consume_quota()', 'private.comments_block_question_delete()']) f(sig)
+   where has_function_privilege('authenticated', f.sig::regprocedure, 'execute')
+      or has_function_privilege('anon', f.sig::regprocedure, 'execute')),
+  0::bigint, 'T-SEC-09: comment trigger functions are not executable by API roles (P026)');
 select is(
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'private' and has_function_privilege('anon', p.oid, 'execute')),
@@ -253,10 +261,11 @@ select throws_ok($$ insert into public.comments (event_id, body, is_host_reply)
 select throws_ok($$ insert into public.comments (event_id, body, moderation)
                     values ('e2000000-0000-4000-8000-000000000001', 'x', 'visible') $$,
   '42501', null, 'T-SEC-12: commenter cannot supply moderation');
--- M1-01 / M1-04: no parent_comment_id until the comments migration adds the reply trigger.
+-- M1-01 / M1-04: parent_comment_id became insertable in P026 together with the reply-rules
+-- trigger (D-023): a non-host supplying it is rejected, with the uniform "not available" error.
 select throws_ok($$ insert into public.comments (event_id, body, parent_comment_id)
                     values ('e2000000-0000-4000-8000-000000000001', 'x', 'c1000000-0000-4000-8000-000000000001') $$,
-  '42501', null, 'T-SEC-12: commenter cannot supply parent_comment_id (until the reply trigger exists)');
+  'P0002', 'Question not available', 'T-SEC-12 → T-DATA-02 (P026): a non-host who supplies parent_comment_id is rejected by the reply rules');
 select throws_ok($$ insert into public.event_likes (event_id, user_id)
                     values ('e2000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000004') $$,
   '42501', null, 'T-SEC-12: cannot supply user_id on a like');
@@ -317,7 +326,7 @@ select set_eq(
         'events.ends_at:UPDATE','events.event_type:UPDATE','events.lat:UPDATE','events.lng:UPDATE',
         'events.room_note:UPDATE','events.meeting_url:UPDATE','events.visibility:UPDATE','events.flyer_path:UPDATE',
         'events.status:UPDATE',
-        'comments.event_id:INSERT','comments.body:INSERT','comments.body:UPDATE',
+        'comments.event_id:INSERT','comments.body:INSERT','comments.parent_comment_id:INSERT','comments.body:UPDATE',
         'event_likes.event_id:INSERT','event_saves.event_id:INSERT'],
   'T-SEC-13: authenticated column-level privileges equal the allow-list exactly');
 select is(
@@ -335,8 +344,8 @@ select set_eq(
   $$ select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'private' and has_function_privilege('authenticated', p.oid, 'execute') $$,
   array['is_active_member','is_suspended','can_write','has_role','current_university','can_view_event',
-        'flyer_visible','flyer_attached'],
-  'T-SEC-13: authenticated can execute exactly the 6 private policy helpers + 2 flyer storage-policy helpers (P024, D-055)');
+        'flyer_visible','flyer_attached','comment_parent_visible'],
+  'T-SEC-13: authenticated can execute exactly the 6 private policy helpers + 2 flyer storage-policy helpers (P024, D-055) + comment_parent_visible (P026, D-065)');
 select set_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute') $$,

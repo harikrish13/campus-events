@@ -1,5 +1,35 @@
 # Iteration Log
 
+## Q&A comments and host replies — 4 Dec 2026 (P026, Claude Code → Hari: 1A 2A 3A)
+
+**Trigger:** P026 plan approved: D-064 (no new comments on cancelled events), D-065 (replies under a hidden question unreadable at the database; helper SECURITY DEFINER with `search_path = ''`, plus an API-level test), D-066 (T-SOC-05). Hari confirmed "my P019 answer 2" = **D-045**. **Planning-chat label error:** that answer was given in the P017 follow-up (recorded in 142eea7 / D-045), not in P019 — the planning chat cited the wrong evidence ID.
+
+### What was built
+- **Migration 8** `20261204222212_comments_replies.sql`: BEFORE INSERT trigger (reply rules — visible, top-level parent on the same event, author = event host; one P0002 for every failure, raised before the parent FK so a missing parent looks the same; computes `is_host_reply`; D-064 CP007; silent when the caller can't see the event so RLS gives the uniform 42501); word filter on insert/edit (CP001); quota AFTER INSERT (30/day + 10 s burst; counted when `author_id = auth.uid()`, which every app/API insert satisfies); D-045 delete block (CP008); D-065 select policy + `private.comment_parent_visible`; **proposed D-067** (authors edit only visible comments); INSERT re-granted on `parent_comment_id`.
+- **App:** Questions section on /events/[id] — "Questions (n)", oldest first, replies indented with a Host badge, Reply for the event's host only, inline Edit / Delete (confirmation), Hide / Remove / Restore per comment for moderators of that university and admins (`moderate_content` generalized to comments), labels for hidden/removed comments seen by their authors and moderators, empty / error states, `aria-live` announcements, character counter, typed text kept on errors. All writes start with `requireUser()`.
+
+### Evidence
+- **Red first:** SQL — the reply rules, D-064 and the like oracle failed, and the file stopped at the missing helper; Vitest — the "codes exist in a migration" test (CP008); E2E — the first Q&A test failed (no section), the rest skipped (serial).
+- **Green:** SQL **512/512**; Vitest **113/113**; Playwright **31/31** twice; concurrency **7/7 + 19/19 + 8/8**; lint ✓; typecheck ✓.
+- **Mutation checks:** reply trigger off → T-SOC-01/T-DATA-02/T-SEC-05/D-064 fail (+ knock-ons); old select policy → the D-065 API test fails; old update policy → the D-067 test fails; D-045 trigger off → 3 fails; quota trigger off → burst/T-CON-02/T-MOD-03 fail.
+
+### AI mistakes caught (Claude Code)
+1. **Existence oracle introduced in P025.** The D-061 trigger (no likes/saves on cancelled events) ran before RLS, so another university's user liking a campus-only *cancelled* event got CP007 instead of 42501 — revealing that the event exists and is cancelled. Found while designing the comments trigger; both triggers now stay silent when the caller can't see the event. Regression test added (red before the fix).
+2. **Delete dialog never submitted.** The submit button was wrapped in Radix `AlertDialog.Action`, which closes and unmounts the dialog before the browser submits the form. Found by E2E (the trace showed no delete POST); the dialog now closes from the action's result.
+3. **Lint-rule workaround avoided:** the first comment form reset state in an effect; rewritten to update state inside the action wrapper (the P020 lesson), no suppression.
+4. **Ambiguous E2E locator:** "Save" also matched the event's Save toggle; scoped to the Questions list.
+
+### Changes to existing tests (not loosened)
+- **T-SEC-12:** "can't supply `parent_comment_id`" → "a non-host who supplies it is rejected" (P0002) — the column is insertable now, as architecture §4.3 planned.
+- **security_test T-SEC-02:** the cancel / no-re-publish checks now cancel the event that test creates itself instead of e2…01, which later comment tests need published (D-064). Same assertions.
+- **data_test:** fixture comments are inserted with no JWT claims (they were counted against the last impersonated student and hit the burst) — the new CLAUDE.md fixture convention.
+
+### Known limitations / not tested
+- Comments load up to 500 per event, oldest first, no paging.
+- No "edited" marker (there is no `updated_at` on comments).
+- A host who replied to a question that is later hidden still sees their reply (as its author), but the question above it isn't shown to them.
+- Comments part of T-MOD-04 was written after migration 8 (not red-first); for one user's simultaneous comments the burst answers before the daily cap.
+
 ## Feed, explore, event detail, likes/saves, moderator actions — 4 Dec 2026 (P025, Claude Code → Hari: 1A–4A with conditions)
 
 **Trigger:** P025 plan approved: D-060 (`list_events` SECURITY INVOKER, search_path pinned; T-ISO-03 must prove no campus-only rows for another university), D-061 (no new likes/saves on cancelled events; D-024 still holds), D-062 (saved E2E sessions under a git-ignored path + a check that fails if any is tracked), D-063 (T-SOC-04, T-UI-03). Same message: D-058/D-059 approved (quota scope documented in architecture §4.4); T-CON-04 lock-wait check now polls (shared helper, so T-CON-05/06/07 and T-MOD-04 too).

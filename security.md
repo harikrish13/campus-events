@@ -72,7 +72,7 @@ Rows = RLS policy; columns = what `authenticated` is granted (architecture §4.3
 | user_roles | own; moderators of same university; admins | RPC only | — | RPC only |
 | host_applications | own; moderators of same university; admins | own, status forced `pending` | RPC only | — |
 | events | `can_view_event(id)` | host role + own university + `host_id = auth.uid()` | owner; editable columns only | — (cancel instead) |
-| comments | `can_view_event(event_id)` and (visible, or own, or moderator) | `can_view_event`; reply rules by trigger (`parent_comment_id` not insertable until then) | own, `body` only | own and visible; not if it has any report (D-035, D-042) |
+| comments | `can_view_event(event_id)` and (visible **with a visible parent** (D-065), or own, or moderator) | `can_view_event`; reply rules + `is_host_reply` by trigger (P026) | own **visible**, `body` only (proposed D-067) | own and visible; not if it has any report (D-035, D-042); not a question with a hidden/removed reply (D-045) |
 | event_likes / event_saves | own rows; counts via `can_view_event` | own + `can_view_event` | — | own |
 | host_follows | own | **closed until the follows feature** (D-041); then own + target holds host role (D-034) | — | own |
 | reports | own **while the target is still visible to the reporter** (M1-03); moderators of the target's university; admins | **closed until the reports feature** (D-041); then own + target visible to reporter | RPC only | — |

@@ -5,7 +5,8 @@
 -- Runs in one transaction and rolls back. Independent of seed.sql; requires the
 -- reference data installed by migration 1 (UNC Charlotte, its domains, categories).
 -- Reports and replies are inserted as postgres: the reports feature is deferred
--- (D-041) and parent_comment_id is not insertable until the reply trigger exists.
+-- (D-041); fixture replies are inserted as postgres too (fixed ids; they still pass the P026
+-- reply-rules trigger: the author is the event's host and the parent a visible question).
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(27);
@@ -99,6 +100,9 @@ select throws_ok($$ insert into public.reports (reporter_id, event_id, reason)
 --            hidden/removed comment can't be deleted by its author — directly or by cascade
 --            (D-035, D-042)
 -- ===========================================================================
+-- Fixtures as a database session with no user (P026: otherwise the comment quota/burst
+-- would count them for whoever was impersonated last — CLAUDE.md fixture convention).
+select set_config('request.jwt.claims', '', true);
 insert into public.comments (id, event_id, author_id, parent_comment_id, body, is_host_reply, moderation) values
   ('c5000000-0000-4000-8000-000000000001', 'e5000000-0000-4000-8000-000000000001', 'd1000000-0000-4000-8000-000000000002', null, 'Reported comment', false, 'visible'),  -- C_REP
   ('c5000000-0000-4000-8000-000000000002', 'e5000000-0000-4000-8000-000000000001', 'd1000000-0000-4000-8000-000000000002', null, 'Plain comment', false, 'visible'),     -- C_FREE
