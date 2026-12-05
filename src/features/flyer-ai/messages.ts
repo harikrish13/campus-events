@@ -4,7 +4,7 @@
 export const EXTRACT_ERRORS = [
   "signed_out", // 401
   "invalid_file", // 400 — not a JPG/PNG/WebP by its signature, or no file
-  "too_large", // 413 — over 5 MB
+  "too_large", // 413 — over 4 MB (D-074)
   "not_allowed", // 403 — not an active, non-suspended host (RPC 42501)
   "limit", // 429 — per-host or global daily budget (RPC CP004)
   "timeout", // 504 — no answer within 15 s
@@ -30,7 +30,7 @@ export const COULD_NOT_READ = "Couldn't read the flyer — please fill in manual
 export const EXTRACT_MESSAGES: Record<ExtractError, string> = {
   signed_out: "Your session has ended. Please log in again.",
   invalid_file: "The flyer must be a JPG, PNG or WebP image.",
-  too_large: "The flyer must be 5 MB or smaller.",
+  too_large: "The flyer must be 4 MB or smaller.",
   not_allowed: "Autofill isn't available for your account.",
   limit: "Autofill has reached today's limit — please fill in manually.",
   timeout: COULD_NOT_READ,

@@ -100,7 +100,7 @@ describe("requestAutofill (T-AI-03 client part)", () => {
 
   it("rejects an oversized or non-image file before uploading", async () => {
     const fetchFn = json(200, { fields: ai });
-    const big = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "big.png", { type: "image/png" });
+    const big = new File([new Uint8Array(4 * 1024 * 1024 + 1)], "big.png", { type: "image/png" }); // D-074
     expect(await requestAutofill(big, fetchFn)).toEqual({ ok: false, message: EXTRACT_MESSAGES.too_large });
     const pdf = new File(["%PDF"], "x.pdf", { type: "application/pdf" });
     expect(await requestAutofill(pdf, fetchFn)).toEqual({ ok: false, message: EXTRACT_MESSAGES.invalid_file });

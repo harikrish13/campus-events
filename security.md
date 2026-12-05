@@ -130,7 +130,7 @@ Before submission: secret scan of the full Git history (e.g. `gitleaks detect`) 
 | Improper output handling (LLM05) | Zod schema: types, lengths, date formats, category enum; never rendered as HTML or executed |
 | Excessive agency (LLM06) | The model can't publish, change roles or call anything |
 | Sensitive info disclosure (LLM02) | Only the image is sent — but the **flyer itself may contain names, phone numbers or emails**. The app stores no flyer text or model output; the **provider's** retention policy is separate and applies. The upload form tells the host this |
-| Unbounded consumption (LLM10) | Host-only; per-host and global daily caps from trusted config; provider spending cap where supported; 5 MB; 15 s timeout; manual entry always available |
+| Unbounded consumption (LLM10) | Host-only; per-host and global daily caps from trusted config; provider spending cap where supported; 4 MB (D-074); 15 s timeout; manual entry always available |
 | Misinformation (LLM09) | Missing fields stay empty; AI-filled fields highlighted; human must confirm |
 
 **AI-written code:** every agent-produced migration and policy is reviewed by a second model and covered by SQL tests before merge (`CLAUDE.md`).

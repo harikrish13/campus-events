@@ -70,11 +70,11 @@ from (values ('e8000000-0000-4000-8000-000000000001'::uuid, 'Campus-only with fl
 cross join public.universities u where u.slug = 'unc-charlotte';
 
 -- ===========================================================================
--- Bucket: private, 5 MB, jpeg/png/webp only (FR-13, architecture §4.6)
+-- Bucket: private, 4 MB, jpeg/png/webp only (FR-13, architecture §4.6; D-074 lowered 5 → 4 MB)
 -- ===========================================================================
 select is((select public from storage.buckets where id = 'flyers'), false, 'FR-13: the flyers bucket is private');
 select is((select file_size_limit::text || '|' || array_to_string(allowed_mime_types, ',') from storage.buckets where id = 'flyers'),
-  '5242880|image/jpeg,image/png,image/webp', 'FR-13: bucket limits — 5 MB, JPEG/PNG/WebP only (no SVG)');
+  '4194304|image/jpeg,image/png,image/webp', 'FR-13 / D-074: bucket limits — 4 MB, JPEG/PNG/WebP only (no SVG)');
 
 -- ===========================================================================
 -- Upload policy: a host who can write, own folder, {host_id}/{uuid}.{jpg|png|webp}

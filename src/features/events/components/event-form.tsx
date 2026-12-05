@@ -183,7 +183,7 @@ export function EventForm({
         {currentFlyerUrl && <FlyerImage src={currentFlyerUrl} alt={`${initial?.title ?? "Event"} flyer`} />}
         <Field id="flyer" name="flyer" type="file" accept="image/jpeg,image/png,image/webp"
           label={currentFlyerUrl ? "Replace flyer image" : "Flyer image"}
-          hint="Optional · JPG, PNG or WebP · max 5 MB" errors={fe.flyer} className="h-auto py-2" />
+          hint="Optional · JPG, PNG or WebP · max 4 MB" errors={fe.flyer} className="h-auto py-2" />
       </div>
 
       {needsReview && (

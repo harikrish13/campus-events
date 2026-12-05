@@ -1,3 +1,4 @@
+import { FLYER_MAX_BYTES } from "@/features/events/flyer";
 import { flyerExtractionSchema, type FlyerExtraction } from "@/schemas/flyer-extraction";
 import { COULD_NOT_READ, EXTRACT_ERRORS, EXTRACT_MESSAGES, type ExtractError } from "./messages";
 
@@ -7,14 +8,13 @@ import { COULD_NOT_READ, EXTRACT_ERRORS, EXTRACT_MESSAGES, type ExtractError } f
 
 export type AutofillResult = { ok: true; fields: FlyerExtraction } | { ok: false; message: string };
 
-const MAX_BYTES = 5 * 1024 * 1024;
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 type FetchFn = (input: string, init: RequestInit) => Promise<Response>;
 
 export async function requestAutofill(file: File, fetchFn: FetchFn = fetch): Promise<AutofillResult> {
   // Friendly early checks only; the server repeats them by file signature.
-  if (file.size > MAX_BYTES) return { ok: false, message: EXTRACT_MESSAGES.too_large };
+  if (file.size > FLYER_MAX_BYTES) return { ok: false, message: EXTRACT_MESSAGES.too_large };
   if (!TYPES.includes(file.type)) return { ok: false, message: EXTRACT_MESSAGES.invalid_file };
 
   const body = new FormData();

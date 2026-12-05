@@ -7,7 +7,7 @@ import { flyerExtractionSchema, type FlyerExtraction } from "@/schemas/flyer-ext
 
 // POST /api/flyer/extract — AI flyer autofill (FR-32–35, FR-39; architecture §4.7).
 //  1. session (the user's own; RLS and the RPC's checks apply)
-//  2. file checks: ≤ 5 MB + JPG/PNG/WebP by signature — before the quota (D-069)
+//  2. file checks: ≤ 4 MB (D-074) + JPG/PNG/WebP by signature — before the quota (D-069)
 //  3. RPC consume_extract_quota(): host + can_write + 20/host/day + 200/day (migration 9)
 //  4. provider: fixed prompt + image only, 15 s AbortController budget
 //  5. Zod-validate the untrusted answer; any violation → manual entry

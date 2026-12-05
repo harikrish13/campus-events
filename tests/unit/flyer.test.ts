@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { checkFlyer, FLYER_MAX_BYTES, sniffImageType } from "@/features/events/flyer";
 
 // T-EVT-04 (FR-13, US-06 AC4): the Server Action checks the file signature (magic bytes),
-// not the name or the browser-supplied type, and the 5 MB limit.
+// not the name or the browser-supplied type, and the 4 MB limit (D-074: was 5 MB; lowered
+// so a flyer plus the form fields stays under Vercel Hobby's 4.5 MB request-body cap).
 
 const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d]);
 const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
@@ -24,10 +25,15 @@ describe("T-EVT-04: flyer file checks", () => {
     expect(sniffImageType(png.slice(0, 4))).toBeNull();
   });
 
-  it("rejects files over 5 MB and accepts exactly 5 MB", () => {
-    expect(checkFlyer(FLYER_MAX_BYTES + 1, png)).toEqual({ ok: false, error: expect.stringMatching(/5 MB/) });
+  it("rejects files over 4 MB and accepts exactly 4 MB (D-074)", () => {
+    expect(checkFlyer(FLYER_MAX_BYTES + 1, png)).toEqual({ ok: false, error: expect.stringMatching(/4 MB/) });
     expect(checkFlyer(FLYER_MAX_BYTES, png)).toEqual({ ok: true, type: { ext: "png", contentType: "image/png" } });
-    expect(FLYER_MAX_BYTES).toBe(5 * 1024 * 1024);
+    expect(FLYER_MAX_BYTES).toBe(4 * 1024 * 1024);
+  });
+
+  it("D-074: the largest allowed flyer plus 64 KiB of form fields fits Vercel Hobby's 4.5 MB body cap", () => {
+    // 4.5 MB read as the smaller decimal value (4 500 000 bytes), so the margin holds either way.
+    expect(FLYER_MAX_BYTES + 64 * 1024).toBeLessThan(4_500_000);
   });
 
   it("returns a friendly error for a disguised file", () => {

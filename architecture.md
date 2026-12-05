@@ -182,7 +182,7 @@ Every one: `SECURITY DEFINER`, `SET search_path = ''`, starts with `can_write()`
 Because no app path can remove an admin, the last-admin case can't occur through the app.
 
 ### 4.6 Flyer storage (FR-13, SEC-05, SEC-06)
-- Private bucket `flyers`; bucket limits: 5 MB, `image/jpeg|png|webp` (no SVG).
+- Private bucket `flyers`; bucket limits: 4 MB (migration 10, D-074 — was 5 MB; Vercel Hobby caps request bodies at 4.5 MB), `image/jpeg|png|webp` (no SVG).
 - Path `{host_user_id}/{uuid}.{ext}`. INSERT policy: folder = `auth.uid()`, caller is a host, `can_write()`.
 - The Server Action checks magic bytes before uploading. **Accepted limitation (D-025):** a host calling the Storage API directly bypasses that check; bucket MIME/size limits still apply, and files are only ever shown via `<img>` (never linked for download or opened), so a disguised file isn't executed.
 - SELECT policy: owner, or an event with this `flyer_path` passes `can_view_event`. DELETE policy: owner, `can_write()`, and not referenced by an event.
@@ -193,7 +193,7 @@ Because no app path can remove an admin, the last-admin case can't occur through
 ```
 Host uploads image → /api/flyer/extract (Route Handler, Node runtime)
  1. Session check (401 JSON when signed out; the proxy doesn't redirect /api/*)
- 2. Validate size ≤ 5 MB and magic bytes — BEFORE the quota, so a bad file costs nothing (D-069)
+ 2. Validate size ≤ 4 MB (D-074) and magic bytes — BEFORE the quota, so a bad file costs nothing (D-069)
  3. RPC consume_extract_quota() (host role, can_write, per-host + global daily caps)
  4. Call vision model: fixed system prompt + image only + JSON schema; 15 s AbortController timeout
  5. Zod-parse (types, lengths, ISO date/time, category ∈ list); fail → error

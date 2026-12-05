@@ -114,7 +114,7 @@ Scenario: Student tries to publish via the API
 - AC1: As an approved host I can publish an event with all required fields.
 - AC2: End time equal to or before start time is rejected.
 - AC3: In-person event without a pin, or a pin outside the event area, is rejected; online event without an `https://` meeting link is rejected.
-- AC4: A flyer over 5 MB, or a non-image file renamed to `.png`, is rejected.
+- AC4: A flyer over 4 MB, or a non-image file renamed to `.png`, is rejected. *(Was 5 MB; D-074, 5 Dec — Vercel Hobby's 4.5 MB request-body cap.)*
 
 ### US-07 Edit or cancel my event (P0 · FR-11, FR-37, FR-38)
 ```

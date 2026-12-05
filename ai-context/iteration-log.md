@@ -1,5 +1,17 @@
 # Iteration Log
 
+## Deploy — Phase 0 (local prep) — 5 Dec 2026 (P028, Claude Code → Hari: 1A 2A 3A 4A 5A) — in progress
+
+**P027 follow-up decisions (Hari):** keep prompt v2 and re-run the evaluation on Sunday after the free-tier limit resets, with 2–3 held-out flyers (if no time: report v1 + "v2 unmeasured"); the free-tier request limit is a known limitation, no billing.
+
+**Plan findings that changed the deploy:**
+- **Vercel Hobby caps request bodies at 4.5 MB**, but FR-13 allowed 5 MB flyers → a 4.5–5 MB upload would get a raw platform 413. Hari approved a **requirement change to 4 MB** (D-074): tests changed first and failed (4 unit, 1 SQL), then the constant, messages, hints, `bodySizeLimit` and **migration 10** (bucket 4 MiB) → green. FR-13, US-06 AC4, ui-design §4.4, architecture §4.6/§4.7, security §7 updated with the reason.
+- **`scripts/reset-demo` didn't exist** although NFR-14 and the seed header referred to it → built (D-075, D-078): sets demo passwords from `process.env` and re-times the seed events (they start 1–7 days after seeding, so the feed would empty before grading). Refuses CI, a URL/project-ref mismatch, `--local` with a non-local URL, missing or short passwords; prints counts only. Unit-tested (15) incl. a drift check against seed.sql; run against the local stack: 6/6 passwords, 7 events re-timed, demo logins work, wrong password refused.
+- **Gemini quotas are per Google project, not per key.** The planning chat's wording ("a separate prod key") would have put the production key in the project whose quota the P027 evaluation had exhausted → **planning-chat mistake, caught from Google's rate-limit docs**; Hari: production key in a separate Google project (D-079).
+- `supabase link` / `db push` prompt for the DB password; Claude Code's shell can't answer prompts → Hari runs those in his own terminal, so the password never enters the conversation.
+
+**Phase 0 checks:** concurrency scripts confirmed local-only (D-077); git-history secret scan (24 commits, 7 patterns) clean — and Claude Code's own new test briefly contained a `sb_secret_…`-shaped literal that would have tripped future scans (renamed before commit); T-ISO-06: every route `ƒ` (dynamic) except `/_not-found`. Also caught: an unnecessary `@ts-expect-error` broke the build once (fixed); a shell heredoc mis-inserted the decision rows (redone with the editor, no content lost).
+
 ## AI flyer autofill — 5 Dec 2026 (P027, Claude Code → Hari: 1B 2A 3A 4A 5A, model A)
 
 **Near-miss (secret handling):** Hari's kickoff message for P027 accidentally had `.env.local` attached. In this session Claude Code's context showed only that the file was open in the editor, not its contents; no value was read, copied into a file, log or message, or committed. Hari **rotated the Gemini key** anyway. Rule restated by Hari: secrets are read only through `process.env` at runtime (the spike loads `.env.local` with Node's `process.loadEnvFile` and checks that `GEMINI_API_KEY` is present without printing it). `.env.example` now names `GEMINI_API_KEY` (replacing the placeholder `AI_PROVIDER_API_KEY`), the single variable name Hari chose.

@@ -117,15 +117,15 @@ describe("file checks run before the quota (D-069, US-15 AC6)", () => {
     expect(h.provider.calls).toHaveLength(0);
   });
 
-  it("an image over 5 MB → too_large, rejected before calling the AI or the quota", async () => {
-    const { status, body } = await call(pngFile(png(5 * 1024 * 1024 + 1)));
+  it("an image over 4 MB → too_large, rejected before calling the AI or the quota (D-074)", async () => {
+    const { status, body } = await call(pngFile(png(4 * 1024 * 1024 + 1)));
     expect([status, body.error]).toEqual([413, "too_large"]);
     expect(h.rpc).not.toHaveBeenCalled();
     expect(h.provider.calls).toHaveLength(0);
   });
 
-  it("exactly 5 MB is accepted", async () => {
-    const { status } = await call(pngFile(png(5 * 1024 * 1024)));
+  it("exactly 4 MB is accepted", async () => {
+    const { status } = await call(pngFile(png(4 * 1024 * 1024)));
     expect(status).toBe(200);
   });
 });

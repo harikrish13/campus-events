@@ -144,7 +144,7 @@ Moderator
 │ ┌──────────────────────────┐ │
 │ │ ✨ Autofill from a flyer  │ │
 │ │ [ Upload image ]         │ │
-│ │ JPG/PNG/WebP · max 5 MB  │ │
+│ │ JPG/PNG/WebP · max 4 MB  │ │  ← was 5 MB (D-074)
 │ │ Processed by an external │ │
 │ │ AI service.              │ │  ← SEC-10 disclosure
 │ └──────────────────────────┘ │
