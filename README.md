@@ -24,7 +24,7 @@ Campus events are scattered across club Instagram pages, email lists and flyers.
 | Home feed, search, category filters, event detail with **"Get directions"** (Google/Apple Maps) | ✅ Built (P025) |
 | Q&A comments with one-level **host replies**, a database-enforced **word filter** and posting limits | ✅ Built (P026) |
 | Like and save events | ✅ Built (P025) |
-| **AI flyer autofill** — upload a flyer, the form fills itself; host must review before publishing | TODO |
+| **AI flyer autofill** — upload a flyer, empty fields fill themselves (marked ✨ AI); the host must tick "I have reviewed the AI-filled details" before Publish | ✅ Built (P027) — evaluation: [`docs/flyer-evaluation.md`](docs/flyer-evaluation.md) |
 | Moderators hide / remove / restore content; every action audited | ✅ Built — events (P025) and comments (P026), on the event page |
 
 ### Deferred on purpose (D-041)
@@ -46,7 +46,7 @@ Follows and Following tab, share button, report button and reports queue, duplic
 | Storage | Supabase Storage, private bucket, short-lived signed URLs |
 | Validation | Zod (UX) + database constraints (enforcement) |
 | Maps | Leaflet + OpenStreetMap; external directions links |
-| AI | Server-side vision model with structured output — TODO name |
+| AI | Google Gemini `gemini-3.6-flash` (server-side, image only, JSON-schema output, 15 s timeout) |
 | Tests | pgTAP, Vitest, Playwright, two-session concurrency script |
 | CI / hosting | GitHub Actions · Vercel + Supabase |
 
@@ -55,7 +55,7 @@ Follows and Following tab, share button, report button and reports queue, duplic
 - **Only approved hosts post**, after moderator review with proof (D-001, D-003).
 - **No service-role key in the running app** — even a compromised server only holds user sessions (ADR-004).
 - **Column-level privileges** instead of trusting the client for owner, university or moderation fields (ADR-009).
-- **Row locks and atomic counters** for anything that could race — approvals use a row lock, proven with a two-session test (T-CON-04); atomic quota counters are TODO (events/comments features).
+- **Row locks and atomic counters** for anything that could race — approvals use a row lock, proven with a two-session test (T-CON-04); event, comment and flyer-extraction limits use atomic counters (T-MOD-04, T-AI-04/05).
 - **Suspended users are strictly read-only**, enforced by one database check on every write (D-024).
 - **Demo accounts use a reserved `.example` domain** so password-recovery emails can never reach a real mailbox (D-036).
 
@@ -71,7 +71,7 @@ Details: [`architecture.md`](architecture.md) · [`security.md`](security.md) ·
 | **Claude Code (Opus 5.5, High)** in VS Code | Implementation agent: migrations, tests, UI; ran every command and test |
 | **ChatGPT (GPT-6.2)** | Independent reviewer of the plan, specs, design and migration SQL |
 | **Gemini** | Final independent security review — TODO |
-| **Vision LLM** | Runtime flyer autofill — TODO |
+| **Gemini `gemini-3.6-flash`** | Runtime flyer autofill — chosen on measured spike latency/accuracy over the newer 3.8 ([model-selection.md](ai-context/model-selection.md) §6) |
 
 Every major artifact was written by one model and reviewed by another; Hari decided every disagreement. Full rationale: [`ai-context/model-selection.md`](ai-context/model-selection.md).
 

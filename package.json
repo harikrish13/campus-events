@@ -11,10 +11,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "eval:flyers": "vitest run --config vitest.eval.config.ts",
     "test:concurrency": "node tests/concurrency/approve-race.mjs && node tests/concurrency/moderation-races.mjs && node tests/concurrency/quota-race.mjs",
     "db:types": "supabase gen types typescript --local > src/types/database.ts"
   },
   "dependencies": {
+    "@google/genai": "^3.7.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "class-variance-authority": "^0.7.1",

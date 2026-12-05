@@ -134,7 +134,7 @@ Supabase grants broad table privileges to `anon` and `authenticated` by default.
 | Table | `authenticated` may INSERT columns | may UPDATE columns | DELETE |
 |---|---|---|---|
 | events | all user-supplied fields (host_id/university_id forced by trigger; moderation/status defaulted) | title, description, category_id, starts_at, ends_at, event_type, lat, lng, room_note, meeting_url, visibility, flyer_path, status (only → `cancelled`, enforced by CHECK in trigger) | none |
-| comments | event_id, body, `parent_comment_id` (**granted in migration 8 together with the reply trigger**, M1-01/M1-04) | **body only**, own **visible** comments (proposed D-067) | own **and visible** (RLS; hidden/removed comments stay, D-042); a comment with any report can't be deleted (`reports.comment_id ON DELETE RESTRICT`, D-035) |
+| comments | event_id, body, `parent_comment_id` (**granted in migration 8 together with the reply trigger**, M1-01/M1-04) | **body only**, own **visible** comments (D-067, approved) | own **and visible** (RLS; hidden/removed comments stay, D-042); a comment with any report can't be deleted (`reports.comment_id ON DELETE RESTRICT`, D-035) |
 | profiles | — | display_name | none |
 | host_applications | org_name, org_role, description, proof_url | none | none |
 | reports | **none until the reports feature** (deferred, D-041); then event_id, comment_id, reason | none | none |
@@ -192,12 +192,15 @@ Because no app path can remove an admin, the last-admin case can't occur through
 ### 4.7 AI flyer extraction (FR-32–35, FR-39)
 ```
 Host uploads image → /api/flyer/extract (Route Handler, Node runtime)
- 1. Session check → RPC consume_extract_quota() (host role, can_write, per-host + global daily caps)
- 2. Validate size ≤ 5 MB and magic bytes
- 3. Call vision model: fixed system prompt + image only + JSON schema; 15 s AbortController timeout
- 4. Zod-parse (types, lengths, ISO date/time, category ∈ list); fail → error
- 5. Return fields (null where absent) → client fills ONLY empty fields, marks them "AI-filled"
+ 1. Session check (401 JSON when signed out; the proxy doesn't redirect /api/*)
+ 2. Validate size ≤ 5 MB and magic bytes — BEFORE the quota, so a bad file costs nothing (D-069)
+ 3. RPC consume_extract_quota() (host role, can_write, per-host + global daily caps)
+ 4. Call vision model: fixed system prompt + image only + JSON schema; 15 s AbortController timeout
+ 5. Zod-parse (types, lengths, ISO date/time, category ∈ list); fail → error
+ 6. Return fields (null where absent) → client fills ONLY empty fields, marks them "AI-filled"
 ```
+- **Built in P027 (migration 9):** `public.consume_extract_quota()` (SECURITY DEFINER, no arguments, 42501 / CP004) on top of migration 6's `private.consume_quota('extract')`. Provider: Google Gemini `gemini-3.6-flash`, thinking LOW (D-073; spike numbers in `ai-context/model-selection.md` §6), code in `src/lib/ai/`. Location text fills Room note (D-070); a date with no year stays empty (D-071). Errors are fixed codes (`src/features/flyer-ai/messages.ts`); timeouts, provider errors and invalid output all show "Couldn't read the flyer — please fill in manually." The UI counts AI-filled fields and keeps Publish disabled until the host ticks "I have reviewed the AI-filled details" (ui-design §10.1).
+- **Testing without the real API (D-068):** no fake provider exists in `src/`. Vitest replaces the Gemini module with a fake from `tests/unit/helpers/` and calls the route handler directly; E2E mocks `/api/flyer/extract` in the browser for the host flow (so E2E doesn't cover the route's success path — accepted trade-off) and hits the real route only for refusals (student 403, signed-out 401). The real-model evaluation (`npm run eval:flyers`, T-AI-01) is local only; results in `docs/flyer-evaluation.md`.
 - The model has no tools; its output only fills a form a human reviews.
 - **The app** stores no flyer text or model output (logs only success/failure + latency). **The provider's** own data handling applies; the upload form says so (SEC-10).
 - Provider spending cap set in the provider dashboard where supported (SEC-08).

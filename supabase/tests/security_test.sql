@@ -352,8 +352,9 @@ select set_eq(
   array['is_allowed_domain(text)',
         'approve_host_application(uuid)', 'reject_host_application(uuid,text)',
         'moderate_content(text,uuid,text,text)',
-        'list_events(text,smallint,timestamp with time zone,timestamp with time zone,timestamp with time zone,uuid,integer)'],
-  'T-SEC-13: authenticated can execute exactly these functions in public: is_allowed_domain (P019), approve/reject_host_application, moderate_content (P020), list_events (P025, D-060)');
+        'list_events(text,smallint,timestamp with time zone,timestamp with time zone,timestamp with time zone,uuid,integer)',
+        'consume_extract_quota()'],
+  'T-SEC-13: authenticated can execute exactly these functions in public: is_allowed_domain (P019), approve/reject_host_application, moderate_content (P020), list_events (P025, D-060), consume_extract_quota (P027, D-072)');
 
 -- M1-05: a function created later by the migration role must not inherit PUBLIC execute.
 create function public.t_sec_13_probe() returns integer language sql as 'select 1';

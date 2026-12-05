@@ -7,20 +7,25 @@ type FieldProps = React.ComponentProps<"input"> & {
   label: string;
   hint?: string;
   errors?: string[];
+  /** Optional marker rendered inside the label (e.g. "✨ AI", P027). */
+  badge?: React.ReactNode;
 };
 
 /**
  * Labelled input with its hint and errors linked via aria-describedby and
  * aria-invalid set when invalid (ui-design §7, NFR-07).
  */
-export function Field({ id, label, hint, errors, ...inputProps }: FieldProps) {
+export function Field({ id, label, hint, errors, badge, ...inputProps }: FieldProps) {
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = errors?.length ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
 
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id}>
+        {label}
+        {badge}
+      </Label>
       <Input id={id} aria-describedby={describedBy} aria-invalid={errorId ? true : undefined} {...inputProps} />
       {hint && (
         <p id={hintId} className="text-sm text-muted-foreground">

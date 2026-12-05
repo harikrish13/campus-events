@@ -440,6 +440,9 @@ isOneToOne: false
             "approve_host_application":
 { Args: { "p_application_id": string }; Returns: undefined
                            },
+"consume_extract_quota":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "is_allowed_domain":
 { Args: { "p_domain": string }; Returns: boolean
                            },

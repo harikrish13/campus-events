@@ -1,5 +1,32 @@
 # Iteration Log
 
+## AI flyer autofill — 5 Dec 2026 (P027, Claude Code → Hari: 1B 2A 3A 4A 5A, model A)
+
+**Near-miss (secret handling):** Hari's kickoff message for P027 accidentally had `.env.local` attached. In this session Claude Code's context showed only that the file was open in the editor, not its contents; no value was read, copied into a file, log or message, or committed. Hari **rotated the Gemini key** anyway. Rule restated by Hari: secrets are read only through `process.env` at runtime (the spike loads `.env.local` with Node's `process.loadEnvFile` and checks that `GEMINI_API_KEY` is present without printing it). `.env.example` now names `GEMINI_API_KEY` (replacing the placeholder `AI_PROVIDER_API_KEY`), the single variable name Hari chose.
+
+**Plan decisions:** 1B — the fake provider lives only in Vitest (`NODE_ENV=test`); E2E mocks `/api/flyer/extract` in the browser and a Vitest test calls the route handler directly. **Trade-off (Hari):** a stronger "never in a production build" guarantee instead of E2E coverage of the route. 2A file checks before the quota RPC; 3A AI location → Room note; 4A a date with no year stays empty; 5A T-SEC-13 allow-list gains `consume_extract_quota`.
+
+**Spike (ARCH-09), `scripts/ai-spike/spike.mjs`, 2 synthetic flyers:**
+- Hari asked for "a current Flash model". Claude Code picked `gemini-3.8-flash` because it was the newest Stable Flash in Google's docs, and its spike report then **mislabelled** it as "the model you asked for" (Hari corrected this). 3.8 **failed the 15 s budget**: all 4 calls aborted at 15 s. Diagnosis instead of guessing: `models.get` answered in 425 ms (key and network fine); a one-word text reply took 70 s; an image call returned **503 "This model is currently experiencing high demand"**. With a 60 s measuring budget: 15.3 s and 40.6 s at thinking LOW, both MEDIUM calls > 60 s.
+- `gemini-3.6-flash` (Stable): 1.5–1.8 s at LOW, 3.0–4.1 s at MEDIUM; 24/24 scored fields correct across both flyers and both levels; nullable fields and the category enum were honoured (`responseJsonSchema` with `type: ["string","null"]`); missing date/end/location came back `null`.
+- `AbortSignal` cancels a call (300 ms budget → AbortError at 310 ms). The SDK retries only when `retryOptions` is set; `automaticContinuation` defaults to true and is turned off so one request stays within the budget.
+- Hari: **D-073 = A** (`gemini-3.6-flash`, thinking LOW, code constant; no 3.8 re-run; record the measured reason). Disclosure text approved.
+
+**Build (tests first):**
+- SQL `flyer_ai_test.sql` (29) + T-SEC-13 expectation → **red** (function missing) → migration 9 `consume_extract_quota()` → green; mutation-checked (no role check / no `can_write` → 4 fails each).
+- Unit: route handler called directly with the test-only fake (`tests/unit/helpers/`), autofill and client tests → **red** (modules missing) → route, `planAutofill`, `requestAutofill` → green. Schema and Gemini request tests were written **after** their code (not red-first). Static guard: no fake/switch in `src/` (D-068).
+- UI: autofill box with disclosure, ✨ AI markers inside labels (screen readers hear "filled by AI"), "N fields were filled by AI" + review checkbox gating Publish, polite live region. Proxy no longer redirects `/api/*` (signed-out → 401 JSON).
+- E2E (browser-mocked endpoint for the host, real route for refusals): 3 new tests.
+
+**Evaluation (T-AI-01):** 10 fictional flyers, ground truth written before the first run. Run 1: present fields 82.4 % strict / 98.9 % of answered calls; missing fields 83.3 % ("Location TBA" copied); 2 timeouts + 1 HTTP 429; injection flyer changed nothing. **Prompt v2** (placeholders → null) written after run 1 — tuned on the test set, flagged as such. Run 2 hit the **free tier's daily quota** (15 × 429) and is unusable; v2 is **not evaluated**. Finding: the provider's free-tier capacity is below the app's 200/day global budget.
+
+**Caught during the task (AI mistakes / near-misses):**
+- Claude Code's spike report called the model "the model you asked for" and numbered its decision D-068 (clashing with the plan decisions) → corrected (D-073).
+- The autofill label "Upload a flyer image" would have matched the existing E2E `getByLabel("Flyer image")` (Playwright matches substrings) and broken US-06 → renamed "Choose a flyer to read" before the first run.
+- Two E2E locators assumed one polite live region and an exact summary text (the summary starts with "✨ ") → fixed before running.
+- First E2E run: events.spec US-06 failed once — Publish still "Saving…" when the 5 s URL wait ended (first run of a fresh production build, two workers busy). Same files re-run unchanged 7/7; full suite 34/34 twice. No timeout changed; recorded as an observed one-off, not explained further.
+- `"Location TBA"`: the runtime model violated "never guess" on a placeholder → prompt v2 (unmeasured).
+
 ## Q&A comments and host replies — 4 Dec 2026 (P026, Claude Code → Hari: 1A 2A 3A)
 
 **Trigger:** P026 plan approved: D-064 (no new comments on cancelled events), D-065 (replies under a hidden question unreadable at the database; helper SECURITY DEFINER with `search_path = ''`, plus an API-level test), D-066 (T-SOC-05). Hari confirmed "my P019 answer 2" = **D-045**. **Planning-chat label error:** that answer was given in the P017 follow-up (recorded in 142eea7 / D-045), not in P019 — the planning chat cited the wrong evidence ID.

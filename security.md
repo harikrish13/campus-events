@@ -72,7 +72,7 @@ Rows = RLS policy; columns = what `authenticated` is granted (architecture §4.3
 | user_roles | own; moderators of same university; admins | RPC only | — | RPC only |
 | host_applications | own; moderators of same university; admins | own, status forced `pending` | RPC only | — |
 | events | `can_view_event(id)` | host role + own university + `host_id = auth.uid()` | owner; editable columns only | — (cancel instead) |
-| comments | `can_view_event(event_id)` and (visible **with a visible parent** (D-065), or own, or moderator) | `can_view_event`; reply rules + `is_host_reply` by trigger (P026) | own **visible**, `body` only (proposed D-067) | own and visible; not if it has any report (D-035, D-042); not a question with a hidden/removed reply (D-045) |
+| comments | `can_view_event(event_id)` and (visible **with a visible parent** (D-065), or own, or moderator) | `can_view_event`; reply rules + `is_host_reply` by trigger (P026) | own **visible**, `body` only (D-067, approved) | own and visible; not if it has any report (D-035, D-042); not a question with a hidden/removed reply (D-045) |
 | event_likes / event_saves | own rows; counts via `can_view_event` | own + `can_view_event` | — | own |
 | host_follows | own | **closed until the follows feature** (D-041); then own + target holds host role (D-034) | — | own |
 | reports | own **while the target is still visible to the reporter** (M1-03); moderators of the target's university; admins | **closed until the reports feature** (D-041); then own + target visible to reporter | RPC only | — |
@@ -87,6 +87,8 @@ Rows = RLS policy; columns = what `authenticated` is granted (architecture §4.3
 **Built and tested (P020):** `approve_host_application`, `reject_host_application`, `moderate_content` — checklist items above verified by `host_moderation_test.sql`, T-SEC-09/13 and T-CON-04.
 
 **Read function (P025, D-060):** `public.list_events(...)` is deliberately **SECURITY INVOKER** (`search_path = ''`, EXECUTE for authenticated only), so it can never return a row RLS would hide; T-ISO-03 proves it (and fails if it is switched to SECURITY DEFINER).
+
+**Built and tested (P027):** `consume_extract_quota()` — no arguments; `can_write()` + host role first (42501), then `private.consume_quota('extract')` (CP004); EXECUTE revoked from public/anon, granted to authenticated (D-072). `flyer_ai_test.sql` (T-AI-04/05, T-SEC-10), T-SEC-09/13; mutation-checked (removing the role check or `can_write()` fails 4 tests each).
 
 **Callable RPCs** (in `public`): `approve_host_application`, `reject_host_application`, `moderate_content`, `restore_content`, `set_moderator`, `suspend_user`, `unsuspend_user`, `consume_extract_quota`.
 - [ ] `SECURITY DEFINER` + `SET search_path = ''`; all names schema-qualified

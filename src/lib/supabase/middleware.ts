@@ -57,6 +57,11 @@ export async function updateSession(request: NextRequest) {
   if (isServerAction) {
     return response;
   }
+  // API route handlers answer for themselves with JSON (e.g. 401 from /api/flyer/extract,
+  // P027); a login redirect would hand an HTML page to a fetch() call.
+  if (pathname.startsWith("/api/")) {
+    return response;
+  }
   if (!isPublicPath(pathname)) {
     if (!user) {
       const url = new URL("/login", request.url);

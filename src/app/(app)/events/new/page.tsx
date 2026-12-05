@@ -17,7 +17,7 @@ export default async function NewEventPage() {
   return (
     <section className="flex max-w-2xl flex-col gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">Create event</h1>
-      {/* AI flyer autofill (FR-32–34, ui-design §4.4) plugs in via EventForm's autofillSlot — not built yet. */}
+      {/* Includes AI flyer autofill (FR-32–34, ui-design §4.4, P027) in create mode. */}
       <EventForm mode="create" context={context} />
     </section>
   );

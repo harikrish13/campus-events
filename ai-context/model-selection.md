@@ -10,7 +10,7 @@
 | **Claude Code (Opus 5.5, High effort), VS Code extension** | Implementation agent: scaffolding, migrations, tests, UI, running commands, committing | Works inside the repo with a terminal; can run tests and read real output; follows `CLAUDE.md` rules; plan-first workflow keeps a human approval step | Implementation, testing |
 | **ChatGPT (GPT-6.2)** | Independent reviewer | A different model family, so it doesn't share Claude's blind spots; reviews were done without Claude's working context | Plan critique (P002), spec review (P005), design review (P008), migration review (P015) |
 | **Gemini** | Final independent security review (planned) | Third model with no prior context for the highest-risk area | Testing / security — TODO |
-| **Vision LLM (runtime)** | Flyer autofill inside the app | Needs image input + structured JSON output | Product feature — TODO: name model after provider spike |
+| **Google Gemini `gemini-3.6-flash`, thinking LOW (runtime)** — via `@google/genai` 3.7.0 | Flyer autofill inside the app (`/api/flyer/extract`) | Image input + JSON-schema structured output, free tier; chosen on **measured latency and accuracy** in the P027 spike, not because it is the newest (§6, D-073) | Product feature (P027) |
 
 **Considered but not used:** v0 for UI generation. The UI spec (`docs/ui-design.md`) was drafted in the planning chat and refined by Hari; Claude Code built the screens directly with shadcn/ui, so a separate UI generator would have added a handoff without much gain.
 
@@ -55,3 +55,27 @@ The reviewer found real problems the author missed each time, e.g. ChatGPT found
 | Claude Code | Mislabelled a mutation test (removed four conditions, claimed one). Wrote probes and fixtures that failed for the wrong reason (inserting a column users can't write). Assumed an error format that the real Supabase client doesn't return. Mislabelled evidence IDs twice. |
 | ChatGPT | Proposed itself as lead author for most phases; proposed a Dec 5 freeze and a separate hosted demo environment, both rejected; labelled reviews with its own ID numbers. |
 | Tooling | Next.js and the Supabase CLI printed instructions addressed to "coding agents"; treated as untrusted tool output, not followed. |
+| Gemini (runtime) | Copied "Location TBA" into the location field instead of leaving it empty (evaluation run 1, both runs) → prompt v2. The newest Flash model (3.8) was too overloaded to answer within 15 s. |
+
+## 6. Runtime model selection — flyer autofill (P027 spike, 5 Dec 2026)
+
+Hari asked for "a current Flash model" with image input and JSON-schema output (Google Gemini, `@google/genai`; pre-approved). Candidates were taken from Google's models page (read 5 Dec 2026): `gemini-3.8-flash` and `gemini-3.6-flash`, both **Stable**, both listing image input and structured outputs. Claude Code tried 3.8 first because it was the newest.
+
+Measured with `scripts/ai-spike/spike.mjs` on 2 synthetic flyers (one complete, one with no date, end time or location):
+
+| | `gemini-3.8-flash` | `gemini-3.6-flash` |
+|---|---|---|
+| Within the app's 15 s budget | **0 / 4** calls (all aborted) | **4 / 4** |
+| Latency, thinking LOW (60 s measuring budget) | 15.3 s, 40.6 s | **1.5 s, 1.8 s** |
+| Latency, thinking MEDIUM | > 60 s (both aborted) | 3.0 s, 4.1 s |
+| Fields correct (6 per flyer) | 12/12 on the 2 calls that finished | **24/24** (both flyers × both levels) |
+| Missing fields returned as null | yes | yes |
+| Diagnosis | key and network fine (`models.get` 425 ms); a one-word text reply took 70 s; one image call returned **503 "model is currently experiencing high demand"** | — |
+
+**Decision D-073 (Hari, P027): `gemini-3.6-flash`, thinking LOW, model id as a code constant** (`FLYER_MODEL` in `src/lib/ai/gemini.ts`), so a change is a reviewed commit. Reason: measured latency and accuracy, not recency. Hari chose not to re-run 3.8.
+
+Settings and why: `temperature: 0`; `responseJsonSchema` (hand-written subset, kept in sync with the Zod schema by a unit test); `automaticContinuation: false` (the SDK would otherwise re-send the request on a CONTINUATION finish, outside the single-request budget); no `retryOptions` (the SDK then doesn't retry); no tools; 15 s `AbortController` (verified: a 300 ms budget aborts at 310 ms).
+
+**Data terms (Gemini API Additional Terms, effective 23 Mar 2026):** on unpaid quota Google may use submitted content and responses to improve its products, and human reviewers may read them; Google advises not to submit personal information. The upload form says so (text approved by Hari). Paid (billed) use is not used for product improvement — the disclosure would change with billing.
+
+**Evaluation:** 10-flyer T-AI-01 results and the prompt iteration are in `docs/flyer-evaluation.md`. The free tier's daily quota ran out during the second evaluation run (§5 there).
