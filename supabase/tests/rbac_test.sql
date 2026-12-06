@@ -10,8 +10,6 @@
 -- moderator RPCs for T-RBAC-01/T-SEC-06; follow/report creation is closed for
 -- everyone until those features ship (D-041), so it proves nothing about suspension.
 begin;
--- The hosted CLI session does not search the `extensions` schema (P028); pgTAP lives there.
-set local search_path = public, extensions;
 create extension if not exists pgtap with schema extensions;
 select plan(52);
 

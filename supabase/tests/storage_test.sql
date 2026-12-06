@@ -9,8 +9,6 @@
 -- API sets for its own deletes. The delete tests set it the same way, so what they
 -- measure is OUR RLS policy (the authorization), not Supabase's safety trigger.
 begin;
--- The hosted CLI session does not search the `extensions` schema (P028); pgTAP lives there.
-set local search_path = public, extensions;
 create extension if not exists pgtap with schema extensions;
 select plan(26);
 

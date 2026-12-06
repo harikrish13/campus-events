@@ -11,8 +11,6 @@
 -- Decisions: D-041 / D-044 (moderate_content = hide, remove, restore), D-047 (removed is
 -- final in the app), D-048 (no self-moderation; moderators can't act on admin-owned content).
 begin;
--- The hosted CLI session does not search the `extensions` schema (P028); pgTAP lives there.
-set local search_path = public, extensions;
 create extension if not exists pgtap with schema extensions;
 select plan(69);
 

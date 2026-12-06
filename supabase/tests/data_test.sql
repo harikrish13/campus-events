@@ -8,8 +8,6 @@
 -- (D-041); fixture replies are inserted as postgres too (fixed ids; they still pass the P026
 -- reply-rules trigger: the author is the event's host and the parent a visible question).
 begin;
--- The hosted CLI session does not search the `extensions` schema (P028); pgTAP lives there.
-set local search_path = public, extensions;
 create extension if not exists pgtap with schema extensions;
 select plan(27);
 
