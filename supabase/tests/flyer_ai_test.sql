@@ -11,6 +11,8 @@
 -- Error contract: 42501 "Autofill not available" (not an active, non-suspended host) ·
 -- CP004 daily limit (per host, or the global budget).
 begin;
+-- The hosted CLI session does not search the `extensions` schema (P028); pgTAP lives there.
+set local search_path = public, extensions;
 create extension if not exists pgtap with schema extensions;
 select plan(29);
 

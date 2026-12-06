@@ -8,6 +8,8 @@
 -- Fixture rows are inserted as postgres (fixed ids); API-role writes use only granted
 -- columns (CLAUDE.md conventions).
 begin;
+-- The hosted CLI session does not search the `extensions` schema (P028); pgTAP lives there.
+set local search_path = public, extensions;
 create extension if not exists pgtap with schema extensions;
 select plan(47);
 

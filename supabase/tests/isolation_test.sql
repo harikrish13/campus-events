@@ -6,6 +6,8 @@
 -- Reports are inserted as postgres: the reports feature is deferred (D-041) and
 -- authenticated has no INSERT privilege on reports.
 begin;
+-- The hosted CLI session does not search the `extensions` schema (P028); pgTAP lives there.
+set local search_path = public, extensions;
 create extension if not exists pgtap with schema extensions;
 select plan(60);
 

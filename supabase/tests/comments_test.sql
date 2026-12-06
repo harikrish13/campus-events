@@ -10,6 +10,8 @@
 -- words · CP004 daily limit · CP005 too fast · CP007 cancelled event · CP008 question can't be
 -- deleted while a reply under it is hidden/removed (D-045).
 begin;
+-- The hosted CLI session does not search the `extensions` schema (P028); pgTAP lives there.
+set local search_path = public, extensions;
 create extension if not exists pgtap with schema extensions;
 select plan(47);
 
