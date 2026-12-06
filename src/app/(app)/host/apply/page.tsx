@@ -8,9 +8,9 @@ export const metadata: Metadata = { title: "Become a host · CampusPulse" };
 export default async function HostApplyPage() {
   const [latest, roles] = await Promise.all([getMyLatestApplication(), getMyRoles()]);
   return (
-    <section className="flex max-w-xl flex-col gap-6">
+    <section className="mx-auto flex w-full max-w-xl flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Become a host</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">Become a host</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Hosts can post events. A moderator from your university reviews each application.
         </p>

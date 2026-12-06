@@ -7,8 +7,9 @@ import { toggleLike, toggleSave, type ToggleState } from "../actions";
 // Like / Save toggles (FR-20, ui-design §4.2). aria-pressed carries the state; the label
 // stays "Like" / "Save" so it reads the same to screen readers. No counts here (§10).
 
+// P029: pill shape + CSS micro-bounce on press (.press-bounce, motion-safe only).
 const btn =
-  "inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-pressed:border-primary aria-pressed:bg-primary/5";
+  "press-bounce inline-flex min-h-11 items-center gap-2 rounded-full border bg-card px-4 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-pressed:border-primary/40 aria-pressed:bg-brand-soft aria-pressed:text-brand-soft-foreground";
 
 function Toggle({
   eventId,

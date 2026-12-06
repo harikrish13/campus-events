@@ -10,8 +10,8 @@ export const metadata: Metadata = { title: "Edit event · CampusPulse" };
 
 function NotAvailable({ message = "Event not available." }: { message?: string }) {
   return (
-    <section role="alert" className="flex flex-col gap-2">
-      <h1 className="text-2xl font-semibold tracking-tight">Event not available</h1>
+    <section role="alert" className="mx-auto flex w-full max-w-3xl flex-col gap-2">
+      <h1 className="text-3xl font-extrabold tracking-tight">Event not available</h1>
       <p className="text-muted-foreground">{message}</p>
     </section>
   );
@@ -32,8 +32,8 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
   const start = utcToZonedParts(event.startsAt, context.timeZone);
   const end = utcToZonedParts(event.endsAt, context.timeZone);
   return (
-    <section className="flex max-w-2xl flex-col gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Edit event</h1>
+    <section data-static-bg className="mx-auto flex w-full max-w-2xl flex-col gap-6 rounded-2xl border border-border/80 bg-card p-5 shadow-card sm:p-8">
+      <h1 className="text-3xl font-extrabold tracking-tight">Edit event</h1>
       {start.date !== end.date && (
         <p role="note" className="rounded-lg border px-3 py-2 text-sm">
           This event ends on a later day ({end.date}). The form edits single-day events; saving will set the end on the start date.

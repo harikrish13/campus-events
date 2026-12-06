@@ -1,6 +1,6 @@
 # UI / UX Design — CampusPulse
 
-**Version 1.1** (3 Dec 2026) · v1.0 drafted by Claude (planning chat) from `requirements.md` v1.2 and `user-stories.md`. v1.1 applies Hari's human design review (§10). Covers the **in-scope** release after the 3 Dec scope cut.
+**Version 1.2** (6 Dec 2026) · v1.0 drafted by Claude (planning chat) from `requirements.md` v1.2 and `user-stories.md`. v1.1 applies Hari's human design review (§10). **v1.2 = visual refresh (P029, §11)**: independent palette, glassy header with active state, 3-column feed, restyled cards, CSS-only background effects — no change to behaviour, routes or data. Covers the **in-scope** release after the 3 Dec scope cut.
 
 ---
 
@@ -206,8 +206,8 @@ Desktop-first (moderator persona works at a desk), still usable on mobile.
 ## 6. Visual design
 
 - **Components:** shadcn/ui (Radix primitives) for accessible dialogs, menus, forms and focus handling.
-- **Branding:** independent CampusPulse identity. UNC Charlotte–inspired colours only — **no university logos or seals** — and a footer disclaimer: "CampusPulse is a student project and is not affiliated with or endorsed by UNC Charlotte."
-- **Palette:** green `#005035` (primary), gold `#A49665` (accent, badges), off-white `#F5F7F6` (background), charcoal `#111827` (text). All text/background pairs meet 4.5:1; gold is used for decoration, not for small text on white.
+- **Branding:** independent CampusPulse identity — **no university logos or seals** — and a footer disclaimer: "CampusPulse is a student project and is not affiliated with or endorsed by UNC Charlotte." *(v1.2: the UNC Charlotte–inspired colours were replaced by an independent palette, because the app is unofficial — Hari, P029.)*
+- **Palette (v1.2):** indigo `#4338CA` (primary: buttons, active nav, date lines, links), coral `#F2694B` (highlight, decorative only), warm neutral `#FAF7F2` (background), white cards, stone `#1C1917` (text), `#57534E` (secondary text). Tags: "Campus only" `#3730A3` on `#EEF0FF`, "Open to all" `#9A3412` on `#FFECE5`, category `#1C1917`/80 on `#F3EFE8`, Cancelled `#B91C1C` on red/10. **All 18 text/background pairs checked: 5.45:1 – 17.5:1 (WCAG AA ≥ 4.5:1)**; coral never carries text. *(v1.1 palette: green `#005035`, gold `#A49665`, off-white `#F5F7F6`, charcoal `#111827`.)*
 - **Typography:** system font stack; 16 px body minimum on mobile (prevents iOS zoom on inputs).
 - **Iconography:** lucide icons, always paired with a text label (no icon-only buttons except with `aria-label`).
 - **Badges:** verified host (✔ green), visibility (Campus only = green outline, Open to all = gold outline), Cancelled (red).
@@ -236,6 +236,8 @@ Desktop-first (moderator persona works at a desk), still usable on mobile.
 | Like counts on detail page only | Counts on every card | Choose by interest, not popularity; cleaner cards (Hari, §10) |
 | Role shortcuts on Profile (mobile) | 5th bottom-nav item / hamburger | Keeps 4-item nav; role features stay reachable (Hari, §10) |
 | AI field count + required review checkbox | Field markers only | Markers alone are easy to ignore; explicit confirmation reduces wrong details being published (Hari, §10) |
+| Independent indigo + coral palette (v1.2) | UNC green/gold | The app is unofficial; borrowed university colours suggest an endorsement it doesn't have (Hari, P029) |
+| Aurora drawn with radial gradients (v1.2) | `filter: blur()` blobs | Blur delayed first paint by ~0.9 s without GPU rasterization (measured, P029) |
 
 ## 9. User flows
 
@@ -283,3 +285,32 @@ Claude provided a useful starting point, but the mobile navigation and AI review
 These decisions should be reflected in the final implementation and verified during usability and accessibility testing.
 
 *All four changes and the three answers above have been applied to §§1–8 of this document (v1.1).*
+
+## 11. Visual refresh — v1.2 (P029, 6 Dec 2026)
+
+Requested by Hari: a younger, more energetic look with **CSS, Tailwind and copy changes only** — no logic, data, routes, auth, security headers or new dependencies — keeping every §10 item.
+
+| Area | What changed | Why |
+|---|---|---|
+| Theme | Palette in §6; radius 0.75 rem; soft card shadow and an indigo glow on hover | One confident accent + one warm tone; unofficial app, so no UNC colours |
+| Header | Sticky, semi-transparent with backdrop blur; small logo mark + "CampusPulse" wordmark; the current page is marked with `aria-current="page"` (pill on desktop, indigo bar + colour on the mobile tab) | Orientation: users see where they are. Implemented as one small presentational client component (reads the path only; role links still come from the server) — D-082 |
+| Feed | Title bolder (3xl–4xl, extra-bold); subtitle "`{university}` events, plus events open to all universities" (university stays dynamic for other campuses, NFR-13); wider container; grid 1 column (mobile) → 2 (md) → 3 (xl) | Scanability on desktop; same text as Hari's proposal for UNC Charlotte users |
+| Cards | Solid white; banner about half the old height; date line first, in indigo with an icon; bolder title; place with a pin icon; colour-coded visibility tag (indigo "Campus only", coral "Open to all") distinct from the neutral category tag; pill Like/Save buttons | The date is what students scan for; visibility must not be confused with category. **Still no like counts on cards (§10)** |
+| Background | Static warm gradient everywhere; on browse pages 3 large radial-gradient "aurora" shapes drift slowly (transform only); faint SVG grain overlay; form and auth pages show the static gradient only | Energy without distraction; transform-only animation causes no layout shift |
+| Motion | Card hover lift on hover-capable devices; feed cards slide in once (no fade — a fade from transparent delayed LCP); Like/Save micro-bounce on press | Feedback and liveliness; all motion is disabled with `prefers-reduced-motion` (static gradient, no movement or bounce) |
+| Other pages | Same tokens and bolder headings on Explore, Saved, Profile, event detail, Create/Edit, Login/Signup/Reset; detail/profile/moderation keep a narrow centred column, forms sit on a white card | Consistency without restructuring any layout |
+
+**Kept from §10:** 44 × 44 px touch targets · no like counts on cards (detail page only) · `aria-live` announcements · AI field count + review checkbox · footer disclaimer · Saved: past events in their own section.
+
+**Measured (local production build, headless Chromium without GPU, median of 7 loads of the feed):**
+
+| Build | FCP | LCP | CLS |
+|---|---|---|---|
+| main (v1.1) | 240 ms | 240 ms | 0.0014 |
+| v1.2 first version (blurred aurora) | 1 384 ms | 1 424 ms | 0 |
+| v1.2 with gradient aurora | 488 ms | 768 ms | 0 |
+| v1.2 final (gradient aurora + slide-only cards), one run | 492 ms | 908 ms | 0.0164 |
+
+First paint is ~250 ms slower than v1.1 in this no-GPU setting; about 200 ms of that remains even with every effect disabled and was **not investigated further** (timebox, Hari). The slide-only change did not improve LCP in its single measurement. These are not Lighthouse scores — Hari runs Lighthouse in Chrome DevTools on production (before) and the Vercel preview (after).
+
+**Not verified:** a manual `prefers-reduced-motion` check in a real browser; Lighthouse; real-device GPU performance.

@@ -1,5 +1,19 @@
 # Iteration Log
 
+## Visual refresh — 6 Dec 2026 (P029, Claude Code → Hari: 1A 2A 3A 4A, D-082; branch `ui-refresh`, not merged)
+
+**Scope:** CSS/Tailwind/copy only (Hari's rules). Theme tokens (indigo + coral, warm neutral), glassy sticky header with logo mark and `aria-current` active state, 3-column feed, restyled cards, CSS-only aurora/grain/hover/slide-in/micro-bounce (all off with reduced motion; static gradient on form/auth pages), same tokens on every other page. Contrast: 18 pairs computed, all ≥ 5.45:1. Checks: lint, typecheck, Vitest 202/202, Playwright 34/34 (no E2E change needed — no tested copy changed).
+
+**Iterations driven by measurement:**
+- Fair before/after needed: the first "after" number (FCP 1 628 ms) was taken at a different time from the baseline (188 ms), with Docker just restarted. Claude Code committed the work, rebuilt `main` and the branch back to back with the same script: **main FCP 240 ms vs refresh 1 384 ms** — a real regression.
+- Probe (one effect disabled at a time) was noisy, but the large `filter: blur(80px)` aurora blobs were the main cost without GPU rasterization → **redrawn as radial gradients** (same look, no filter): FCP 488 ms, LCP 768 ms. With every effect disabled FCP was still ~450 ms; the remaining ~200 ms was not explained (timebox).
+- LCP lagged because cards faded in from transparent → Hari "A": slide-only animation, re-measured once: FCP 492, LCP 908, CLS 0.0164 — **no LCP improvement in that single run**; kept as requested, reported as measured, no further investigation (Hari).
+- Timebox: the first 90-minute session overran before push/docs; Claude Code stopped and reported as instructed; the 20–30-minute follow-up finished them.
+
+**Caught along the way:** Docker Desktop had stopped (local stack unreachable) → started it. A label/selector risk check: the only tested copy ("Upcoming events") was kept. A `prefetch={false}` Claude Code added to the logo link was reverted as a behaviour change outside a CSS-only task. Before/after screenshots used a freshly reset **local** DB with throwaway passwords (scratch file, local stack only, deleted at the end).
+
+**Preview:** branch pushed; Vercel status "success"; branch alias answers with a 302 to Vercel sign-in (Standard Protection on previews, as intended). Hari runs Lighthouse (production vs preview). **Not verified:** reduced-motion in a real browser, Lighthouse, real-device GPU performance.
+
 ## Deploy — 5 Dec 2026 (P028, Claude Code → Hari: 1A 2A 3A 4A 5A; D-074 – D-081)
 
 **P027 follow-up decisions (Hari):** keep prompt v2 and re-run the evaluation on Sunday after the free-tier limit resets, with 2–3 held-out flyers (if no time: report v1 + "v2 unmeasured"); the free-tier request limit is a known limitation, no billing.

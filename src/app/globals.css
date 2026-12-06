@@ -39,6 +39,13 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-highlight: var(--highlight);
+  --color-highlight-soft: var(--highlight-soft);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-soft-foreground: var(--brand-soft-foreground);
+  --shadow-card: 0 1px 2px rgb(28 25 23 / 0.04), 0 4px 16px -4px rgb(28 25 23 / 0.08);
+  --shadow-glow: 0 1px 2px rgb(28 25 23 / 0.05), 0 12px 32px -8px rgb(67 56 202 / 0.28);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -48,31 +55,39 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* P029 / ui-design v1.2: independent palette (no UNC colours — the app is unofficial).
+   Indigo = the one confident accent; coral = warm highlight; warm neutral background.
+   Every text pair is checked against WCAG AA (contrast ratios in ui-design §6). */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --background: #faf7f2;
+  --foreground: #1c1917;
+  --card: #ffffff;
+  --card-foreground: #1c1917;
+  --popover: #ffffff;
+  --popover-foreground: #1c1917;
+  --primary: #4338ca;
+  --primary-foreground: #ffffff;
+  --secondary: #eef0ff;
+  --secondary-foreground: #3730a3;
+  --muted: #f3efe8;
+  --muted-foreground: #57534e;
+  --accent: #f3efe8;
+  --accent-foreground: #1c1917;
+  --destructive: #b91c1c;
+  --border: #e7e1d8;
+  --input: #d6cfc4;
+  --ring: #6366f1;
+  --highlight: #f2694b;
+  --highlight-soft: #ffece5;
+  --highlight-foreground: #9a3412;
+  --brand-soft: #eef0ff;
+  --brand-soft-foreground: #3730a3;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
+  --radius: 0.75rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -128,3 +143,60 @@
     @apply font-sans;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Backdrop (P029): a static warm gradient everywhere; on browse pages, 3 blurred
+   "aurora" blobs drift slowly behind the content. CSS only. Only `transform` animates
+   (compositor-friendly, no layout shift). Blobs are hidden on form pages (any page that
+   renders an element with [data-static-bg]) and frozen with prefers-reduced-motion.
+   --------------------------------------------------------------------------- */
+.app-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 40rem at 10% -10%, rgb(99 102 241 / 0.10), transparent 60%),
+    radial-gradient(50rem 36rem at 100% 0%, rgb(242 105 75 / 0.08), transparent 60%),
+    var(--background);
+}
+/* Blobs are radial gradients that fade to transparent — they look like blurred circles but
+   need no `filter: blur()`, which delayed first paint by ~1.1 s without GPU rasterization
+   (P029 measurement: FCP 240 ms on main vs 1 384 ms with blur). */
+.app-backdrop .aurora {
+  position: absolute;
+  width: 56vmax;
+  height: 56vmax;
+  border-radius: 9999px;
+  will-change: transform;
+}
+.app-backdrop .aurora-1 { top: -22vmax; left: -18vmax; background: radial-gradient(closest-side, rgb(129 140 248 / 0.34), transparent); }
+.app-backdrop .aurora-2 { top: 8vh; right: -24vmax; background: radial-gradient(closest-side, rgb(251 138 110 / 0.26), transparent); }
+.app-backdrop .aurora-3 { bottom: -28vmax; left: 18vw; background: radial-gradient(closest-side, rgb(196 181 253 / 0.30), transparent); }
+/* Faint grain (inline SVG noise), above the blobs, below the content. */
+.app-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+body:has([data-static-bg]) .app-backdrop .aurora { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-backdrop .aurora-1 { animation: aurora-drift-1 32s ease-in-out infinite alternate; }
+  .app-backdrop .aurora-2 { animation: aurora-drift-2 38s ease-in-out infinite alternate; }
+  .app-backdrop .aurora-3 { animation: aurora-drift-3 44s ease-in-out infinite alternate; }
+  /* Like / Save micro-bounce on press (no change to the toggles' behaviour). */
+  .press-bounce:active:not(:disabled) { animation: press-bounce 280ms ease-out; }
+  /* Feed cards fade/slide in once; the stagger comes from --i (set per item). */
+  .feed-in { animation: feed-in 420ms ease-out both; animation-delay: calc(min(var(--i, 0), 8) * 45ms); }
+}
+@keyframes aurora-drift-1 { to { transform: translate3d(12vw, 8vh, 0) scale(1.08); } }
+@keyframes aurora-drift-2 { to { transform: translate3d(-10vw, 12vh, 0) scale(0.94); } }
+@keyframes aurora-drift-3 { to { transform: translate3d(8vw, -10vh, 0) scale(1.06); } }
+@keyframes press-bounce { 0% { transform: scale(1); } 40% { transform: scale(0.92); } 100% { transform: scale(1); } }
+/* Slide only, no opacity change: fully transparent content doesn't count as painted, so
+   fading from 0 delayed LCP (P029: LCP 768 ms vs FCP 488 ms). */
+@keyframes feed-in { from { transform: translateY(10px); } to { transform: none; } }
