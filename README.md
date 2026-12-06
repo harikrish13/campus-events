@@ -6,7 +6,7 @@ A social-style events feed for university students, restricted to verified unive
 > Final project for **AI-Assisted Software Engineering** (UNC Charlotte, Fall 2026) · Hari Krishna Rangaraj
 > CampusPulse is a student project and is not affiliated with or endorsed by UNC Charlotte.
 
-**Live demo:** TODO (Vercel URL) · Demo credentials are shared privately with the instructor, never in this repo.
+**Live demo:** https://campus-events-eosin.vercel.app (synthetic demo data; seeded demo events run until about 12 Dec 2026) · Demo credentials are shared privately with the instructor, never in this repo.
 
 ---
 
