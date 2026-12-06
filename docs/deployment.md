@@ -23,7 +23,8 @@ Legend: 🧑 Hari (dashboard / own terminal) · 🤖 Claude Code · 🔒 remote 
 - Authentication → Sign in / Providers: **Confirm email ON**; email provider on; phone and anonymous sign-ins off; minimum password length **8**.
 - URL configuration: **Site URL** = `https://<app>.vercel.app`; **Redirect URLs** = that origin only (no wildcards, no localhost).
 - Email templates: *Confirm signup* ← `supabase/templates/confirmation.html` (subject "Confirm your CampusPulse account"); *Reset password* ← `supabase/templates/recovery.html` (subject "Reset your CampusPulse password").
-- SMTP: custom SMTP with Brevo (host, port, login and SMTP key from Brevo's SMTP page; sender address verified in Brevo).
+- SMTP: custom SMTP with Brevo (host, port, login and SMTP key from Brevo's SMTP page; sender address verified in Brevo). **This deployment sends from a Gmail address through Brevo (no own domain)**, so emails may land in **spam/quarantine** — testers should check there; the fallback is the pre-verified demo accounts.
+- After setting the Redirect URLs, **check the list for entries you didn't add** — this project had 4 extra wildcard URLs, which were removed (only `https://campus-events-eosin.vercel.app` remains).
 - Rate limits: leave on; note the email-per-hour value.
 
 ## Phase 3 — Vercel (🧑 dashboard)

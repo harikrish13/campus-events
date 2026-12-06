@@ -34,4 +34,15 @@ All hosted commands ran only after Hari's explicit OK at the time (CLAUDE.md rul
 
 **The one difference — `public.rls_auto_enable()`** (Q4, full definition in `hosted-db-checks/q4_rls_auto_enable.hosted.txt`): created by the platform, not by any migration (owner `postgres`; probably the project's automatic-RLS option — inferred, not confirmed). It returns `event_trigger` and is used only by the event trigger `ensure_rls` on `ddl_command_end`; Postgres refuses to call such a function directly, so the default PUBLIC execute grant can't be used through the API. It only runs `alter table … enable row level security` on newly created `public` tables — it makes the database stricter, never looser. Its search path is pinned to `pg_catalog` (Q2 flags it only because the app's rule is an *empty* search path). **Verdict: environment difference, not a security finding; no change made.** T-SEC-13/T-SEC-09 are exact allow-lists and would flag it if pgTAP ever runs on the hosted project.
 
-**Still to run on the hosted deployment:** NFR-15 email gate (T-DEP-02), demo reset on the hosted project, live smoke test.
+## Deployed app — email gate NFR-15 (T-DEP-02), reported by Hari, 5 Dec 2026
+
+Live URL: `https://campus-events-eosin.vercel.app`. Auth settings (Phase 2) done by Hari: Site URL and the single Redirect URL = that origin; custom confirmation and recovery templates; custom SMTP via Brevo. Supabase had **4 extra wildcard Redirect URLs**, which Hari removed (security.md §6: the app's origin only, no wildcards). The links in both emails are built from `{{ .SiteURL }}` and go straight to the app's `/auth/confirm` route; the app passes no `redirectTo`.
+
+| Step | Result |
+|---|---|
+| Signup on the live site → confirmation email → link → signed in | **Passed** (email arrived; folder — inbox or spam — not yet recorded) |
+| "Forgot password" → reset email → new password works | **Not yet reported** |
+
+**Deliverability caveat:** the sender is a Gmail address sent through Brevo (no own domain, so no domain authentication of our own). University and other mail filters may put these emails in **spam or quarantine** — check there before concluding an email didn't arrive. Fallback if email fails: the pre-verified demo accounts (passwords set by `scripts/reset-demo.mjs`).
+
+**Still to run on the hosted deployment:** the reset half of NFR-15, demo reset on the hosted project, live smoke test.
