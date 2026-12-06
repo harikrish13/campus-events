@@ -14,8 +14,8 @@ export default async function ModerationPage() {
   const { data: apps, error } = await getPendingApplications();
 
   return (
-    <section className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">
+    <section className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+      <h1 className="text-3xl font-extrabold tracking-tight">
         Host applications {error ? "" : `(${apps.length} pending)`}
       </h1>
 

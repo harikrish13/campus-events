@@ -43,9 +43,11 @@ export function FeedList({
 
   return (
     <div className="flex flex-col gap-4">
-      <ul className="grid gap-4 sm:grid-cols-2">
-        {items.map((item) => (
-          <li key={item.id}>
+      {/* P029: 1 column on mobile, 2 from md, 3 from xl; cards fade/slide in once (CSS,
+          motion-safe only — globals.css .feed-in; --i staggers the first few). */}
+      <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        {items.map((item, i) => (
+          <li key={item.id} className="feed-in" style={{ "--i": i } as React.CSSProperties}>
             <EventCard item={item} />
           </li>
         ))}
@@ -59,7 +61,7 @@ export function FeedList({
         </p>
       )}
       {cursor && (
-        <Button type="button" variant="outline" className="h-11 self-center px-6 text-base" onClick={loadMore} disabled={pending}>
+        <Button type="button" variant="outline" className="h-11 self-center rounded-full bg-card px-6 text-base shadow-card" onClick={loadMore} disabled={pending}>
           {pending ? "Loading…" : "Load more"}
         </Button>
       )}

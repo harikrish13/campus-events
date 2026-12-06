@@ -17,7 +17,7 @@ export function CategoryPlaceholder({ category, className = "" }: { category: st
   const { icon: Icon, className: colours } = STYLES[category] ?? { icon: CalendarDays, className: "bg-muted text-foreground" };
   return (
     <div aria-hidden className={`flex items-center justify-center rounded-lg ${colours} ${className}`}>
-      <Icon className="size-10" />
+      <Icon className="size-7" />
     </div>
   );
 }

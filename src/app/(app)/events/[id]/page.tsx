@@ -21,8 +21,8 @@ const extLink =
 // exactly this page, so nobody can tell whether a hidden event exists.
 function NotAvailable() {
   return (
-    <section role="alert" className="flex flex-col gap-2">
-      <h1 className="text-2xl font-semibold tracking-tight">Event not available</h1>
+    <section role="alert" className="mx-auto flex w-full max-w-3xl flex-col gap-2">
+      <h1 className="text-3xl font-extrabold tracking-tight">Event not available</h1>
       <p className="text-muted-foreground">It may have been removed, or it isn&apos;t shared with your university.</p>
       <Link href="/" className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline">
         Back to the feed
@@ -41,7 +41,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   const directions = e.eventType !== "online" ? directionsLinks(e.lat, e.lng) : null;
 
   return (
-    <article aria-labelledby="event-title" className="flex flex-col gap-5">
+    <article aria-labelledby="event-title" className="mx-auto flex w-full max-w-3xl flex-col gap-5 rounded-2xl border border-border/80 bg-card p-5 shadow-card sm:p-8">
       {cancelled && (
         <p role="note" className="rounded-lg border border-destructive bg-destructive/10 px-4 py-3 font-medium text-destructive">
           Cancelled — This event was cancelled.
@@ -60,7 +60,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
       )}
 
       <div className="flex flex-col gap-2">
-        <h1 id="event-title" className="text-2xl font-semibold tracking-tight">{e.title}</h1>
+        <h1 id="event-title" className="text-3xl font-extrabold tracking-tight">{e.title}</h1>
         <p className="inline-flex items-center gap-1">
           <BadgeCheck className="size-4 text-primary" aria-hidden />
           {e.hostName} <span className="text-sm text-muted-foreground">· Verified host</span>

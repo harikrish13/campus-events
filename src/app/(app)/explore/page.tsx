@@ -35,7 +35,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
 
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Explore</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight">Explore</h1>
       <form method="get" action="/explore" role="search" className="grid gap-4 rounded-xl border p-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <Field id="q" name="q" type="search" label="Search events" maxLength={100} defaultValue={q} placeholder="e.g. AI, resume, chess" />

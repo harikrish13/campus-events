@@ -12,7 +12,7 @@ export default async function SavedPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Saved</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight">Saved</h1>
       {error ? (
         <div role="alert" className="flex flex-col items-start gap-2 rounded-xl border p-4">
           <p>Couldn&apos;t load your saved events.</p>
@@ -29,7 +29,7 @@ export default async function SavedPage() {
             {upcoming.length === 0 ? (
               <p className="text-sm text-muted-foreground">No upcoming saved events.</p>
             ) : (
-              <ul className="grid gap-4 sm:grid-cols-2">
+              <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
                 {upcoming.map((i) => <li key={i.id}><EventCard item={i} /></li>)}
               </ul>
             )}
@@ -37,7 +37,7 @@ export default async function SavedPage() {
           {past.length > 0 && (
             <section aria-labelledby="saved-past" className="flex flex-col gap-3">
               <h2 id="saved-past" className="text-lg font-semibold">Past events</h2>
-              <ul className="grid gap-4 sm:grid-cols-2">
+              <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
                 {past.map((i) => <li key={i.id}><EventCard item={i} /></li>)}
               </ul>
             </section>
