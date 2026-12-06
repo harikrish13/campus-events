@@ -40,9 +40,17 @@ Live URL: `https://campus-events-eosin.vercel.app`. Auth settings (Phase 2) done
 
 | Step | Result |
 |---|---|
-| Signup on the live site → confirmation email → link → signed in | **Passed** (email arrived; folder — inbox or spam — not yet recorded) |
-| "Forgot password" → reset email → new password works | **Not yet reported** |
+| Signup on the live site → confirmation email → link → signed in | **Passed** (email arrived; folder — inbox or spam — not reported) |
+| "Forgot password" → reset email → new password works | **Passed** (email arrived and the new password worked; folder not reported) |
+
+**NFR-15 gate: met** (both emails arrived in the deployed environment, Hari, 5 Dec).
+
+**Vercel Deployment Protection:** production was initially behind Vercel's login wall (a phone got a Vercel sign-in page instead of the app). Hari changed it to **Standard Protection** (preview deployments protected, production public); the live URL now opens publicly in a private browser window.
 
 **Deliverability caveat:** the sender is a Gmail address sent through Brevo (no own domain, so no domain authentication of our own). University and other mail filters may put these emails in **spam or quarantine** — check there before concluding an email didn't arrive. Fallback if email fails: the pre-verified demo accounts (passwords set by `scripts/reset-demo.mjs`).
 
-**Still to run on the hosted deployment:** the reset half of NFR-15, demo reset on the hosted project, live smoke test.
+## Demo reset on the hosted project (Phase 4, 5 Dec 2026)
+
+`node scripts/reset-demo.mjs --project-ref qsvgemrxehcmvbbtyhdi` (Hari's OK): **passwords set 6/6**; **demo events re-timed 0** — reading `public.events` with the secret key failed with `42501` (permission denied). Locally the same key's role (`service_role`) can read and update `events`; on the hosted project it apparently can't (cause not yet confirmed). The seeded events still have their seed-time dates (starting 1–7 days after the 5 Dec push), so some will end before others.
+
+**Still to run on the hosted deployment:** the event re-timing (needs a decision), live smoke test.

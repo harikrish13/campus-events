@@ -33,6 +33,7 @@ Legend: 🧑 Hari (dashboard / own terminal) · 🤖 Claude Code · 🔒 remote 
   **Never** `SUPABASE_SECRET_KEY` / `DEMO_SUPABASE_SECRET_KEY` (ADR-004).
 - `GEMINI_API_KEY`: a key created in a **separate Google project** (D-079 — Gemini limits are per project).
 - Deploy; put the final URL into Phase 2's Site URL / Redirect URLs if it changed.
+- **Deployment Protection:** set it to **Standard Protection** (previews protected, production public) and open the production URL in a private window to confirm. This project's production URL was first behind Vercel's login wall (a phone saw a Vercel sign-in page); changed to Standard Protection on 5 Dec.
 
 ## Phase 4 — demo accounts
 1. 🧑 Create `.env.deploy.local` (git-ignored) with the names listed in `.env.example` under "Demo reset": hosted URL, hosted **secret** key, six passwords (≥ 12 characters).
