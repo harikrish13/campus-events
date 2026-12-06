@@ -161,18 +161,19 @@
     radial-gradient(50rem 36rem at 100% 0%, rgb(242 105 75 / 0.08), transparent 60%),
     var(--background);
 }
+/* Blobs are radial gradients that fade to transparent — they look like blurred circles but
+   need no `filter: blur()`, which delayed first paint by ~1.1 s without GPU rasterization
+   (P029 measurement: FCP 240 ms on main vs 1 384 ms with blur). */
 .app-backdrop .aurora {
   position: absolute;
-  width: 42vmax;
-  height: 42vmax;
+  width: 56vmax;
+  height: 56vmax;
   border-radius: 9999px;
-  filter: blur(80px);
-  opacity: 0.32;
   will-change: transform;
 }
-.app-backdrop .aurora-1 { top: -14vmax; left: -10vmax; background: #818cf8; }
-.app-backdrop .aurora-2 { top: 18vh; right: -16vmax; background: #fb8a6e; opacity: 0.26; }
-.app-backdrop .aurora-3 { bottom: -20vmax; left: 25vw; background: #c4b5fd; opacity: 0.28; }
+.app-backdrop .aurora-1 { top: -22vmax; left: -18vmax; background: radial-gradient(closest-side, rgb(129 140 248 / 0.34), transparent); }
+.app-backdrop .aurora-2 { top: 8vh; right: -24vmax; background: radial-gradient(closest-side, rgb(251 138 110 / 0.26), transparent); }
+.app-backdrop .aurora-3 { bottom: -28vmax; left: 18vw; background: radial-gradient(closest-side, rgb(196 181 253 / 0.30), transparent); }
 /* Faint grain (inline SVG noise), above the blobs, below the content. */
 .app-backdrop::after {
   content: "";
