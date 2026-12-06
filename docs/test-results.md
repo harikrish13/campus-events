@@ -1,0 +1,37 @@
+# Test results
+
+Results of tests that actually ran. Per-requirement status is in [`traceability-matrix.md`](traceability-matrix.md); the strategy is in [`test-plan.md`](test-plan.md).
+
+## Latest local run (5 Dec 2026, P028 Phase 0, commit `92d95dc`)
+
+| Suite | Result |
+|---|---|
+| SQL (pgTAP, `npx supabase test db`, local Docker) | **541/541** across 12 files |
+| Unit (Vitest) | **202/202** across 22 files |
+| E2E (Playwright, production build, 2 workers) | **34/34** |
+| Concurrency (`npm run test:concurrency`, local DB only) | 7/7 + 19/19 + 8/8 |
+| Lint / typecheck | clean |
+
+**CI** (GitHub Actions, every push) runs lint, typecheck and Vitest only — **not** the SQL, E2E or concurrency suites. Recent runs on `main` are green (e.g. `92d95dc`, `fd8184b`).
+
+## Hosted DB (Supabase project `campuspulse`, 5 Dec 2026, P028)
+
+All hosted commands ran only after Hari's explicit OK at the time (CLAUDE.md rule 13). Nothing on production was changed by these checks.
+
+**1. Same schema.** `npx supabase migration list --remote`: all **10 migrations** have identical versions locally and on the hosted project (pushed with the synthetic seed, D-076). The same 10 migrations pass the local SQL suite **541/541**.
+
+**2. security.md §10 checks** (read-only query) — identical to local: 0 of 18 public tables without RLS · 0 `anon` table/column grants · `flyers` bucket private, 4 MiB, policies `flyers_delete_own, flyers_insert_own, flyers_select` · 0 demo/moderator/admin accounts outside `.example` · 6 demo users, 8 demo events · domains `charlotte-demo.example, charlotte.edu, riverside-state.example, uncc.edu`.
+
+**3. Hosted pgTAP: not run.** `npx supabase test db --remote --yes` stopped in every file at the first statement after `create extension pgtap`: `ERROR: function plan(integer) does not exist` → 0 assertions ran (none passed, none failed); each file rolls back. Two attempts: as written, and with `set local search_path = public, extensions` added to the tests (the hypothesis came from a diagnostic that ran as `supabase_read_only_user` — not the role `test db` uses — and the fix did not work; reverted in `f1a1a52`). **Root cause unconfirmed** (most likely the hosted platform installs extensions so that the CLI's test role can't see pgTAP's functions). Replaced by read-only catalog checks (D-080).
+
+**4. Hosted catalog checks (D-080)** — the SQL in [`scripts/hosted-checks/`](../scripts/hosted-checks/), run locally and on the hosted DB with `npx supabase db query --remote --read-only`; raw outputs in [`hosted-db-checks/`](hosted-db-checks/).
+
+| Check | Mirrors | Local | Hosted | Result |
+|---|---|---|---|---|
+| Q1 effective privileges of `anon` / `authenticated` on tables, columns, functions | T-SEC-13 | 70 lines | 72 lines | **Same allow-list for every app object**; +2 lines: `rls_auto_enable()` executable by both roles (see below) |
+| Q2 SECURITY DEFINER functions: search_path pinned, body hash; `anon` vs `private`; CREATE rights; ownership | T-SEC-09 | 35 lines | 36 lines | **All 30 app functions identical (body hashes match), all pinned to an empty search_path**; `anon` can't use `private`; no CREATE for API roles; all app objects owned by `postgres`. +1 function: `rls_auto_enable()` with `search_path = pg_catalog` |
+| Q3 RLS per table, 31 policies (expression hash), triggers on `auth.users` and public tables | wiring | 64 lines | 64 lines | **Identical** |
+
+**The one difference — `public.rls_auto_enable()`** (Q4, full definition in `hosted-db-checks/q4_rls_auto_enable.hosted.txt`): created by the platform, not by any migration (owner `postgres`; probably the project's automatic-RLS option — inferred, not confirmed). It returns `event_trigger` and is used only by the event trigger `ensure_rls` on `ddl_command_end`; Postgres refuses to call such a function directly, so the default PUBLIC execute grant can't be used through the API. It only runs `alter table … enable row level security` on newly created `public` tables — it makes the database stricter, never looser. Its search path is pinned to `pg_catalog` (Q2 flags it only because the app's rule is an *empty* search path). **Verdict: environment difference, not a security finding; no change made.** T-SEC-13/T-SEC-09 are exact allow-lists and would flag it if pgTAP ever runs on the hosted project.
+
+**Still to run on the hosted deployment:** NFR-15 email gate (T-DEP-02), demo reset on the hosted project, live smoke test.

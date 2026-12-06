@@ -4,7 +4,7 @@ Links each requirement → story → test. **Test types:** SQL = database/RLS te
 
 Status and evidence columns are filled in only after a test has actually been run. **Deferred** = the requirement was cut from this release on 3 Dec (D-041); the test stays listed for a later release.
 
-As of 5 Dec (P028 Phase 0, local): `supabase test db` **541/541** (12 files) · Vitest **202/202** (22 files, + `reset-demo` 15 and the 4 MB checks) · Playwright **34/34** · concurrency 7/7 + 19/19 + 8/8 · lint + typecheck clean. P028 added: T-EVT-04 re-passed at 4 MB (D-074), T-ISO-06 passed, T-DEP-01 partly run. Hosted checks: not run yet.
+As of 5 Dec (P028 Phase 0, local): `supabase test db` **541/541** (12 files) · Vitest **202/202** (22 files, + `reset-demo` 15 and the 4 MB checks) · Playwright **34/34** · concurrency 7/7 + 19/19 + 8/8 · lint + typecheck clean. P028 added: T-EVT-04 re-passed at 4 MB (D-074), T-ISO-06 passed, T-DEP-01 partly run, **T-DEP-04 hosted DB parity passed with one documented platform difference** (D-080; hosted pgTAP not run — see `test-results.md`). CI runs lint, typecheck and Vitest only (not SQL/E2E).
 
 As of 5 Dec (P027): `supabase test db` **541/541** across 12 files (+ `flyer_ai` 29) · Vitest **185/185** (21 files) · Playwright **34/34** twice · `npm run test:concurrency` 7/7 + 19/19 + 8/8 · lint + typecheck clean. P027 added: T-AI-02/03/04/05 (passed), T-AI-01 (run; targets partly met — see its row), T-SEC-10 (RPC part), T-RBAC-01 (AI part), T-SEC-13 allow-list (D-072).
 
@@ -59,6 +59,7 @@ As of 4 Dec (P026): `supabase test db` **512/512** across 11 files (auth 34, com
 | NFR-13 | US-23 | T-ISO-08 | SQL | Insert new university rows → signup works for its domain; duplicate domain rejected | Not run | |
 | NFR-14 | — | T-DEP-01 | Manual | Repo contains no credentials (secret scan); reset script restores demo | **Partly run (5 Dec, P028):** secret scan of the full git history (24 commits; Google API key, Supabase secret key, JWT, service_role, private key, Brevo key, SMTP password patterns) → 0 matches; only `.env.example` tracked. Reset script: unit-tested (15, incl. refusal rules and a drift check against seed.sql) and run against the **local** stack (6/6 passwords, 7 events re-timed, demo logins work). Hosted run: Not run yet | P028 · `tests/unit/reset-demo.test.ts` |
 | NFR-15 | — | T-DEP-02 | Manual | Deployed signup + password-reset emails arrive | Not run | |
+| NFR-01, NFR-17, NFR-14 | — | T-DEP-04 | SQL (read-only, hosted) | **Hosted DB parity (D-080):** the hosted project runs the same 10 migrations; security.md §10 checks; catalog checks Q1 (T-SEC-13 privileges), Q2 (T-SEC-09 definer functions), Q3 (RLS, policies, triggers) equal the local output. Replaces running pgTAP on the hosted project, which failed in setup (`plan(integer)` not found, 2 attempts, root cause unconfirmed) | **Passed with one documented difference (5 Dec):** migrations identical; §10 identical; Q3 identical; Q1/Q2 identical for every app object, plus the platform-created event-trigger function `public.rls_auto_enable()` (not callable via the API, only enables RLS on new tables) — not a finding, no change | P028 · `docs/test-results.md` "Hosted DB", `scripts/hosted-checks/`, `docs/hosted-db-checks/` |
 
 ### Added in v1.2 (from review P008, approved P011)
 
