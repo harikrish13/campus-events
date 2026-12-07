@@ -70,7 +70,7 @@ Details: [`architecture.md`](architecture.md) · [`security.md`](security.md) ·
 | **Claude Opus 5.5 (claude.ai)** | Planning, requirements, architecture, security model, UI draft, review dispositions, doc drafts |
 | **Claude Code (Opus 5.5, High)** in VS Code | Implementation agent: migrations, tests, UI; ran every command and test |
 | **ChatGPT (GPT-6.2)** | Independent reviewer of the plan, specs, design and migration SQL |
-| **Gemini** | Final independent security review — TODO |
+| **Gemini** | Final independent security review of migrations 1–10 and `security.md`, with no prior context (P030); all findings Low, dispositioned in D-083 ([raw review](ai-context/reviews/P030_gemini_security_review.md)) |
 | **Gemini `gemini-3.6-flash`** | Runtime flyer autofill — chosen on measured spike latency/accuracy over the newer 3.8 ([model-selection.md](ai-context/model-selection.md) §6) |
 
 Every major artifact was written by one model and reviewed by another; Hari decided every disagreement. Full rationale: [`ai-context/model-selection.md`](ai-context/model-selection.md).
@@ -95,12 +95,22 @@ Every major artifact was written by one model and reviewed by another; Hari deci
 - **Wrong root cause:** the planning chat guessed rate limiting for intermittent E2E failures; the logs showed a dev-server compile delay (P020).
 - **Tests that passed for the wrong reason:** a "card is gone" check passed before the reject happened, because an open dialog hides the page from accessibility queries (P020).
 - **Small slips:** tests that failed for the wrong reason, mislabelled evidence IDs, a test-plan count off by one.
+- **Bugs in its own migration, found by another model:** ChatGPT's review of migration 4 found that `moderate_content` with a NULL target hid a comment, and that a caller with no role waited on a row lock; both reproduced locally and fixed in migration 5 (P021, P022, D-051).
+- **A recurring test mistake:** fixtures acting as a signed-in user wrote a column that role can't write, so tests failed for the wrong reason — the third time (P016, P017, P024); a convention was added to `CLAUDE.md` (P024).
+- **A security hole in its own feature:** the "no likes on cancelled events" trigger ran before RLS and revealed that another university's hidden event existed (existence oracle); introduced in P025, found and fixed in P026.
+- **"Newest" is not "best":** for flyer autofill Claude Code first picked the newest Gemini Flash; measured, it timed out every call (503 overload), so the slightly older model was chosen on latency and accuracy — and the spike report wrongly called the first pick "the model you asked for" (P027, D-073).
+- **The runtime model guessed:** it copied "Location TBA" into the location field instead of leaving it empty; the 10-flyer evaluation met only part of the O5 targets (82.4 % strict accuracy, 83.3 % of missing fields left empty) and a prompt fix could not be re-measured before the free-tier quota ran out (P027, [`docs/flyer-evaluation.md`](docs/flyer-evaluation.md)).
+- **Wrong advice from the planning chat:** "use a separate production key" would have shared the same per-project Gemini quota; the production key went into a separate Google project instead (P028, D-079).
+- **Diagnosing the wrong session:** when pgTAP failed on the hosted database, Claude Code's diagnostic query ran as a different database role than the test run, so its "fix" was wrong and cost a production run; it was reverted and replaced by read-only catalog checks (P028, D-080).
+- **An unchecked commit:** `git add -A` swept a file Claude Code hadn't edited into a pushed commit; it now stages files by name (P028).
+- **A visual refresh that slowed the app:** blurred background shapes delayed first paint from 240 ms to 1 384 ms; redrawn as gradients (488 ms), with ~200 ms left unexplained; the first before/after comparison was also unfair (taken at different times) and had to be redone back to back (P029, D-082).
 
 ### Trade-offs and challenges
 - **Rigor vs. deadline.** Three review rounds and mutation testing produced a much safer foundation, but consumed time; eight features were deferred (D-041).
 - **Long agent sessions degrade.** Claude Code sessions reached ~422k and ~523k tokens of context; each time the session was closed and a fresh one started from the repo files.
 - **Fast vs. deep review.** ChatGPT's migration review used a fast mode; findings were still useful, but everything had to be reproduced locally.
 - **Tool output aimed at AI agents.** Next.js and the Supabase CLI printed instructions to "coding agents"; treated as untrusted and ignored.
+- **Secrets near-misses (human, caught by the process).** `.env.local` was attached to a kickoff message (key rotated, P027); a credential was typed into the tracked `.env.example` and caught by Claude Code before any commit (DB password reset, P028). The Supabase CLI also refused production changes from the agent's shell until Hari confirmed them himself (P028).
 
 ### Prompting strategies
 | Worked | Didn't work / changed |
@@ -136,14 +146,15 @@ The most important lesson I learned is that AI can assist with software engineer
 | [`docs/requirements.md`](docs/requirements.md) | Functional and non-functional requirements |
 | [`docs/personas.md`](docs/personas.md) · [`docs/user-stories.md`](docs/user-stories.md) | Personas and stories with acceptance criteria |
 | [`docs/ui-design.md`](docs/ui-design.md) | UI/UX design, wireframes, Hari's design review |
-| [`docs/test-plan.md`](docs/test-plan.md) · `docs/test-results.md` (TODO) | Test strategy and results |
+| [`docs/test-plan.md`](docs/test-plan.md) · [`docs/test-results.md`](docs/test-results.md) | Test strategy and results (incl. the hosted database checks) |
+| [`docs/flyer-evaluation.md`](docs/flyer-evaluation.md) · [`docs/deployment.md`](docs/deployment.md) | AI flyer evaluation (T-AI-01); deployment runbook |
 | [`docs/traceability-matrix.md`](docs/traceability-matrix.md) | Requirement → story → test → result |
 | [`ai-context/decision-log.md`](ai-context/decision-log.md) | Every AI proposal and Hari's decision |
 | [`ai-context/iteration-log.md`](ai-context/iteration-log.md) | Changes per iteration, including AI mistakes caught |
 | [`ai-context/prompt-log.md`](ai-context/prompt-log.md) | Every prompt with model, outcome, commit |
 | [`ai-context/model-selection.md`](ai-context/model-selection.md) | Tools, roles and why |
 | [`ai-context/reviews/`](ai-context/reviews/) | Raw independent reviews and dispositions |
-| `screenshots/` (TODO, with an index) | Evidence of every prompt and the finished app |
+| [`screenshots/`](screenshots/) · [`screenshots/INDEX.md`](screenshots/INDEX.md) | Prompt and process evidence, organised by phase, and the finished app |
 
 ---
 

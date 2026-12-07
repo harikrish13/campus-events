@@ -6,7 +6,7 @@ Live app: https://campus-events-eosin.vercel.app · Prompt IDs (P0xx) match `ai-
 | Folder | Count | Contents |
 |---|---|---|
 | 00-highlights | 28 | Best evidence: AI process, testing, review, deployment, final app |
-| 01-planning | 6 | Planning chat (Claude, claude.ai): P001 voice ideation, P003 counter-review of ChatGPT's critique (accept ~80 %, push back on 4 points). ChatGPT reviews: P002 plan critique (2), P005 spec review (8.4/10), P008 design review (8.8/10 — ChatGPT labelled it "P009", renumbered to the log's sequence). Other planning prompts (P004, P006–P007, P009–P011) have no screenshot; the raw review texts are in `ai-context/reviews/` |
+| 01-planning | 8 | Planning chat (Claude, claude.ai): P001 "Let's make a plan before we start" and the voice ideation (2), P003 counter-review of ChatGPT's critique (accept ~80 %, push back on 4 points), P006 disposition of the P005 review (admits marking decisions approved before Hari did). ChatGPT reviews: P002 plan critique (2), P005 spec review (8.4/10), P008 design review (8.8/10 — ChatGPT labelled it "P009", renumbered to the log's sequence). Other planning prompts (P004, P007, P009–P011) have no screenshot; the raw review texts are in `ai-context/reviews/` |
 | 04-implementation | 96 | Every Claude Code build round, P012–P027 |
 | 05-testing | 11 | Red/green test runs, mutation testing, CI, E2E debugging |
 | 06-deployment | 14 | P028: Supabase, Vercel, hosted security checks, issues found and fixed |

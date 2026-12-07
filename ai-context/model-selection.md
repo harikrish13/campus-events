@@ -9,7 +9,7 @@
 | **Claude (Opus 5.5), claude.ai chat** — "planning chat" | Architect and second opinion: ideation, requirements, architecture, security model, UI draft, review dispositions, documentation drafts | Long-context reasoning across many documents; good at structured specs and at weighing trade-offs; voice mode used for early brainstorming | Planning, requirements, design, docs |
 | **Claude Code (Opus 5.5, High effort), VS Code extension** | Implementation agent: scaffolding, migrations, tests, UI, running commands, committing | Works inside the repo with a terminal; can run tests and read real output; follows `CLAUDE.md` rules; plan-first workflow keeps a human approval step | Implementation, testing |
 | **ChatGPT (GPT-6.2)** | Independent reviewer | A different model family, so it doesn't share Claude's blind spots; reviews were done without Claude's working context | Plan critique (P002), spec review (P005), design review (P008), migration review (P015) |
-| **Gemini** | Final independent security review (planned) | Third model with no prior context for the highest-risk area | Testing / security — TODO |
+| **Gemini** | Final independent security review of migrations 1–10 and `security.md` (P030) | Third model with no prior context for the highest-risk area | Testing / security — done: all findings Low, dispositioned in D-083; raw text in `reviews/P030_gemini_security_review.md` |
 | **Google Gemini `gemini-3.6-flash`, thinking LOW (runtime)** — via `@google/genai` 3.7.0 | Flyer autofill inside the app (`/api/flyer/extract`) | Image input + JSON-schema structured output, free tier; chosen on **measured latency and accuracy** in the P027 spike, not because it is the newest (§6, D-073) | Product feature (P027) |
 
 **Considered but not used:** v0 for UI generation. The UI spec (`docs/ui-design.md`) was drafted in the planning chat and refined by Hari; Claude Code built the screens directly with shadcn/ui, so a separate UI generator would have added a handoff without much gain.
@@ -24,8 +24,8 @@ Every major artifact was **written by one model and reviewed by another**:
 | Architecture, security, CLAUDE.md | Claude (planning chat) | ChatGPT |
 | Migration 1 | Claude Code | ChatGPT, then Claude Code reproduced every claim before accepting it |
 | UI design | Claude (planning chat) | Hari (human design review) |
-| Migration 4 (privileged functions) | Claude Code | ChatGPT — TODO (P021) |
-| Final security | Claude Code | Gemini — TODO |
+| Migration 4 (privileged functions) | Claude Code | ChatGPT (P021); Claude Code reproduced M4-01/M4-02 and fixed all four findings in migration 5 (P022, D-051) |
+| Final security (migrations 1–10, security.md) | Claude Code | Gemini (P030); all findings Low, dispositioned by Hari in D-083, no changes before submission |
 
 The reviewer found real problems the author missed each time, e.g. ChatGPT found that a host could attach another host's private flyer (P008) and that deleting a question could cascade-delete another user's comment on a different event (P015).
 

@@ -86,4 +86,4 @@ Tests don't depend on the demo seed, but they do rely on reference data installe
 - Parts of suspension tests that depend on features not yet built (uploads, AI, moderator RPC UI) are marked "not run" in the matrix.
 - The deployed Supabase project's settings can only be checked manually.
 - Deferred features (D-041) have no feature tests; their tables are locked down at the database level instead.
-- TODO: add flyer-extraction evaluation (T-AI-01) and comment/word-filter tests as those features are built.
+- Flyer-extraction evaluation (T-AI-01) ran in P027 (`docs/flyer-evaluation.md`); comment and word-filter tests were added in P026 (`supabase/tests/comments_test.sql`). Current status of every test: `docs/traceability-matrix.md` and `docs/test-results.md`.
